@@ -99,25 +99,40 @@
   }
 
   <!-- FILTRES -->
-  <div class="filters-bar">
-    <div class="search-box">
-      <i class="fas fa-search"></i>
-      <input type="text" placeholder="Nom, prénom, matricule, permis..."
-             (input)="onSearch($event)" />
-    </div>
-    <select class="form-control filter-select" (change)="onAgenceFilter($event)">
-      <option value="">Toutes les agences</option>
-      @for (a of agences(); track a.id) {
-        <option [value]="a.id">{{ a.nom }}</option>
+  <div class="card filtres-carte">
+    <div class="filtres-standard">
+      <div class="filter-group fs-large">
+        <label class="filter-label" for="ch-search"><i class="fas fa-search"></i> Recherche</label>
+        <input id="ch-search" type="search" class="form-control" placeholder="Nom, prénom, matricule, permis…"
+               [value]="store.filters().search" (input)="onSearch($event)" />
+      </div>
+      @if (agences().length > 1) {
+        <div class="filter-group">
+          <label class="filter-label" for="ch-agence"><i class="fas fa-building"></i> Agence</label>
+          <select id="ch-agence" class="form-control" (change)="onAgenceFilter($event)">
+            <option value="" [selected]="!store.filters().agence">Toutes</option>
+            @for (a of agences(); track a.id) {
+              <option [value]="a.id" [selected]="store.filters().agence === a.id">{{ a.nom }}</option>
+            }
+          </select>
+        </div>
       }
-    </select>
-  </div>
-
-  <div class="chip-row">
-    @for (chip of statutChips; track chip.value) {
-      <button class="chip" [class.active]="store.filters().statut === chip.value"
-              (click)="onStatutFilter(chip.value)">{{ chip.label }}</button>
-    }
+      <div class="filter-group">
+        <label class="filter-label" for="ch-statut"><i class="fas fa-circle"></i> Statut</label>
+        <select id="ch-statut" class="form-control" (change)="onStatutFilter($any($event.target).value)">
+          @for (chip of statutChips; track chip.value) {
+            <option [value]="chip.value" [selected]="store.filters().statut === chip.value">{{ chip.label }}</option>
+          }
+        </select>
+      </div>
+    </div>
+    <div class="filtres-pied">
+      @if (store.filters().search || store.filters().agence || store.filters().statut !== 'en_poste') {
+        <button class="btn btn-outline btn-sm" (click)="resetFilters()"><i class="fas fa-times"></i> Réinitialiser les filtres</button>
+      }
+      <span class="fp-sep"></span>
+      <span class="fp-compte"><strong>{{ store.pagination().total }}</strong> chauffeur(s)</span>
+    </div>
   </div>
 
   <!-- CHARGEMENT -->
@@ -241,7 +256,7 @@
               <th>Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody [style.--debut-numero]="(store.pagination().page - 1) * store.pagination().pageSize">
             @if (store.chauffeurs().length === 0) {
               <tr>
                 <td colspan="9" class="td-empty">
@@ -333,7 +348,7 @@
 
 <!-- MODAL CONFIRMATION -->
 @if (deleteConfirm()) {
-  <div class="modal-backdrop" (click)="cancelDelete()">
+  <div class="modal-backdrop">
     <div class="modal-container modal-sm" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title">Archiver le chauffeur</div>

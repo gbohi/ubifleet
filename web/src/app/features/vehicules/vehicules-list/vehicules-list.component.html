@@ -15,19 +15,19 @@
       <div class="view-toggle">
         <button
           class="toggle-btn"
-          [class.active]="viewMode() === 'cards'"
-          (click)="viewMode.set('cards')"
-          title="Vue cartes"
-        >
-          <i class="fas fa-th-large"></i>
-        </button>
-        <button
-          class="toggle-btn"
           [class.active]="viewMode() === 'table'"
           (click)="viewMode.set('table')"
           title="Vue tableau"
         >
           <i class="fas fa-list"></i>
+        </button>
+        <button
+          class="toggle-btn"
+          [class.active]="viewMode() === 'cards'"
+          (click)="viewMode.set('cards')"
+          title="Vue cartes"
+        >
+          <i class="fas fa-th-large"></i>
         </button>
       </div>
       <button class="btn btn-outline btn-sm" [disabled]="exportLoading()" (click)="exportExcel()">
@@ -73,71 +73,68 @@
   </div>
 
   <!-- ── FILTRES ── -->
-  <div class="filters-bar">
-    <!-- Recherche -->
-    <div class="search-box">
-      <i class="fas fa-search"></i>
-      <input
-        type="text"
-        placeholder="Immatriculation, marque, modèle..."
-        [value]="store.filters().search"
-        (input)="onSearch($event)"
-      />
-      @if (store.hasActiveFilters()) {
-        <button class="clear-search" (click)="resetFilters()" title="Effacer les filtres">
-          <i class="fas fa-times"></i>
-        </button>
+  <div class="card filtres-carte">
+    <div class="filtres-standard">
+      <div class="filter-group fs-large">
+        <label class="filter-label" for="vh-search"><i class="fas fa-search"></i> Recherche</label>
+        <input id="vh-search" type="search" class="form-control" placeholder="Immatriculation, marque, modèle…"
+               [value]="store.filters().search" (input)="onSearch($event)" />
+      </div>
+      @if (agences().length > 1) {
+        <div class="filter-group">
+          <label class="filter-label" for="vh-agence"><i class="fas fa-building"></i> Agence</label>
+          <select id="vh-agence" class="form-control" (change)="onAgenceFilter($event)">
+            <option value="" [selected]="!store.filters().agence">Toutes</option>
+            @for (agence of agences(); track agence.id) {
+              <option [value]="agence.id" [selected]="store.filters().agence === agence.id">{{ agence.nom }}</option>
+            }
+          </select>
+        </div>
       }
+      <div class="filter-group">
+        <label class="filter-label" for="vh-type"><i class="fas fa-car-side"></i> Type</label>
+        <select id="vh-type" class="form-control" (change)="onTypeFilter($event)">
+          @for (t of typesVehicule(); track t.value) {
+            <option [value]="t.value" [selected]="store.filters().type_vehicule === t.value">{{ t.value ? t.label : 'Tous' }}</option>
+          }
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label" for="vh-carb"><i class="fas fa-gas-pump"></i> Carburant</label>
+        <select id="vh-carb" class="form-control" (change)="onCarburantFilter($event)">
+          @for (c of typesCarburant; track c.value) {
+            <option [value]="c.value" [selected]="store.filters().type_carburant === c.value">{{ c.label }}</option>
+          }
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label" for="vh-statut"><i class="fas fa-flag"></i> Statut</label>
+        <select id="vh-statut" class="form-control" (change)="onStatutFilter($any($event.target).value)">
+          <option value="" [selected]="!store.filters().statut">Tous</option>
+          @for (s of statutsDisponibles(); track s.id) {
+            <option [value]="s.code" [selected]="store.filters().statut === s.code">{{ s.libelle }}</option>
+          }
+          <option value="__aucun" [selected]="store.filters().statut === '__aucun'">Sans statut</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label class="filter-label" for="vh-aff"><i class="fas fa-briefcase"></i> Affectation</label>
+        <select id="vh-aff" class="form-control" (change)="onAffectationFilter($any($event.target).value)">
+          <option value="" [selected]="!store.filters().affectation">Toutes</option>
+          @for (a of affectations(); track a.id) {
+            <option [value]="a.id" [selected]="store.filters().affectation === a.id">{{ a.libelle }}</option>
+          }
+        </select>
+      </div>
     </div>
-
-    <!-- Agence -->
-    <select class="form-control filter-select" [value]="store.filters().agence" (change)="onAgenceFilter($event)">
-      <option value="">Toutes les agences</option>
-      @for (agence of agences(); track agence.id) {
-        <option [value]="agence.id">{{ agence.nom }}</option>
+    <div class="filtres-pied">
+      @if (store.hasActiveFilters()) {
+        <button class="btn btn-outline btn-sm" (click)="resetFilters()"><i class="fas fa-times"></i> Réinitialiser les filtres</button>
       }
-    </select>
-
-    <!-- Type véhicule -->
-    <select class="form-control filter-select" [value]="store.filters().type_vehicule" (change)="onTypeFilter($event)">
-      @for (t of typesVehicule(); track t.value) {
-        <option [value]="t.value">{{ t.label }}</option>
-      }
-    </select>
-
-    <!-- Carburant -->
-    <select class="form-control filter-select" [value]="store.filters().type_carburant" (change)="onCarburantFilter($event)">
-      @for (c of typesCarburant; track c.value) {
-        <option [value]="c.value">{{ c.label }}</option>
-      }
-    </select>
-
-    <!-- Statut -->
-    <select class="form-control filter-select"
-            [value]="store.filters().statut || ''"
-            (change)="onStatutFilter($any($event.target).value)">
-      <option value="">Tous les statuts</option>
-      @for (s of statutsDisponibles(); track s.id) {
-        <option [value]="s.code">{{ s.libelle }}</option>
-      }
-      <option value="__aucun">Sans statut</option>
-    </select>
-
-    <!-- Affectation / usage (Paramètres › Affectations / usages) -->
-    <select class="form-control filter-select" [value]="store.filters().affectation"
-            (change)="onAffectationFilter($any($event.target).value)">
-      <option value="">Toutes les affectations</option>
-      @for (a of affectations(); track a.id) {
-        <option [value]="a.id">{{ a.libelle }}</option>
-      }
-    </select>
+      <span class="fp-sep"></span>
+      <span class="fp-compte"><strong>{{ store.totalVehicules() }}</strong> véhicule(s)</span>
+    </div>
   </div>
-
-  @if (store.hasActiveFilters()) {
-    <button class="chip chip-reset" (click)="resetFilters()">
-      <i class="fas fa-times"></i> Réinitialiser
-    </button>
-  }
 
   <!-- ── CHARGEMENT ── -->
   @if (store.isLoading()) {
@@ -303,7 +300,7 @@
               <th>Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody [style.--debut-numero]="(store.pagination().page - 1) * store.pagination().pageSize">
             @if (store.vehicules().length === 0) {
               <tr>
                 <td colspan="10" style="text-align:center;padding:40px;color:var(--gray-400)">

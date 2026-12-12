@@ -7,10 +7,11 @@ import { Agence } from '../../../core/models';
 import { InfoOngletComponent } from '../../../shared/info-onglet/info-onglet.component';
 import { FiltresAnalyse, FiltresAnalyseComponent, exporterCsv } from './filtres-analyse.component';
 
+import { PaginationComponent, paginer } from '../../../shared/pagination/pagination.component';
 @Component({
   selector: 'ubi-consommation-vehicules',
   standalone: true,
-  imports: [DecimalPipe, DatePipe, FiltresAnalyseComponent, InfoOngletComponent],
+  imports: [PaginationComponent, DecimalPipe, DatePipe, FiltresAnalyseComponent, InfoOngletComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./analyses.scss'],
   template: `
@@ -53,8 +54,8 @@ import { FiltresAnalyse, FiltresAnalyseComponent, exporterCsv } from './filtres-
             <th class="num triable" (click)="trier('nb_anomalies')">Anomalies</th>
             <th class="num triable" (click)="trier('part_hors_tournee')">Hors tournée</th>
           </tr></thead>
-          <tbody>
-            @for (l of triees(); track l.vehicule_id) {
+          <tbody [style.--debut-numero]="(pageCourLignes() - 1) * tailleLignes">
+            @for (l of vueLignes(); track l.vehicule_id) {
               <tr>
                 <td class="nowrap"><span class="fort">{{ l.immatriculation }}</span>
                   <div class="muted petit">{{ l.marque }} {{ l.modele }}</div></td>
@@ -78,6 +79,7 @@ import { FiltresAnalyse, FiltresAnalyseComponent, exporterCsv } from './filtres-
             }
           </tbody>
         </table>
+        <ubi-pagination [total]="triees().length" [page]="pageCourLignes()" [taille]="tailleLignes" (pageChange)="pageLignes.set($event)" />
       </div>
       <p class="an-note">Écart = conso moyenne de la période par rapport à la consommation théorique de référence (en rouge au-delà de +10 %).
         Dernière conso = dernière prise de la période, sensible à un plein partiel.</p>
@@ -87,6 +89,12 @@ import { FiltresAnalyse, FiltresAnalyseComponent, exporterCsv } from './filtres-
   `,
 })
 export class ConsommationVehiculesComponent {
+  // Pagination : Lignes
+  readonly tailleLignes = 25;
+  pageLignes = signal(1);
+  pageCourLignes = computed(() => Math.min(this.pageLignes(), Math.max(1, Math.ceil(this.triees().length / this.tailleLignes))));
+  vueLignes = computed(() => paginer<any>(this.triees(), this.pageCourLignes(), this.tailleLignes));
+
   agences = input<Agence[]>([]);
   private api = inject(CarburantApiService);
 

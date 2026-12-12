@@ -90,7 +90,7 @@
               <th>Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody [style.--debut-numero]="(page() - 1) * 20">
             @if (users().length === 0) {
               <tr>
                 <td colspan="7" class="td-empty">
@@ -187,7 +187,7 @@
 
 <!-- MODAL Créer / Modifier utilisateur -->
 @if (showModal()) {
-  <div class="modal-backdrop" (click)="closeModal()">
+  <div class="modal-backdrop">
     <div class="modal-container modal-lg" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title">
@@ -303,7 +303,7 @@
 
 <!-- MODAL Réinitialiser mot de passe -->
 @if (showPwdModal()) {
-  <div class="modal-backdrop" (click)="closePwdModal()">
+  <div class="modal-backdrop">
     <div class="modal-container modal-sm" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title">
@@ -337,7 +337,7 @@
 
 <!-- MODAL Confirmation suppression -->
 @if (deleteUserId()) {
-  <div class="modal-backdrop" (click)="cancelDelete()">
+  <div class="modal-backdrop">
     <div class="modal-container modal-sm" (click)="$event.stopPropagation()">
       <div class="modal-header"><div class="modal-title">Supprimer l'utilisateur</div></div>
       <p style="font-size:14px;color:var(--gray-600);margin-bottom:24px">

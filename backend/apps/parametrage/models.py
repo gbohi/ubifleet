@@ -53,8 +53,10 @@ class Parametre(models.Model):
 
 
 class Tournee(models.Model):
-    """Tournées de véhicules — référentiel configurable."""
-    code          = models.CharField(max_length=20, unique=True, verbose_name="Code")
+    """Tournées de véhicules — référentiel configurable. Chaque agence a ses
+    tournées : un même code (ex. 05A) peut exister dans plusieurs agences,
+    mais une seule fois par agence."""
+    code          = models.CharField(max_length=20, verbose_name="Code")
     libelle       = models.CharField(max_length=100, verbose_name="Libellé")
     agence        = models.ForeignKey(
         'accounts.Agence', on_delete=models.PROTECT,
@@ -75,7 +77,10 @@ class Tournee(models.Model):
     class Meta:
         verbose_name        = "Tournée"
         verbose_name_plural = "Tournées"
-        ordering            = ['code']
+        ordering            = ['code', 'agence__code']
+        constraints = [
+            models.UniqueConstraint(fields=['agence', 'code'], name='tournee_code_unique_par_agence'),
+        ]
 
     def __str__(self):
         return f"{self.code} — {self.libelle}"

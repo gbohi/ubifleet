@@ -232,7 +232,7 @@
   }
 
   @if (suppression(); as h) {
-    <div class="modal-backdrop" (click)="suppression.set(null)">
+    <div class="modal-backdrop">
       <div class="modal-container" style="max-width:480px" (click)="$event.stopPropagation()">
         <div class="modal-header"><div class="modal-title">Supprimer l'import ?</div></div>
         <p>« {{ h.fichier_nom }} » du {{ h.date_import | date:'dd/MM/yyyy HH:mm' }} :
@@ -353,7 +353,7 @@
                   }
                 </tr>
               </thead>
-              <tbody>
+              <tbody [style.--debut-numero]="(transPage() - 1) * 20">
                 @for (t of transactions(); track t.id) {
                   <tr [class.tx-annulee]="t.est_annulation || t.est_annulee">
                     @for (col of allColumns; track col.key) {

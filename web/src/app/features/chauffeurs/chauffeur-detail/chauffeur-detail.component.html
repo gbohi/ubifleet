@@ -392,7 +392,7 @@
 
   <!-- Fenêtre : ajout / modification d'un document -->
   @if (docEdite() !== undefined) {
-    <div class="modal-backdrop" (click)="fermerDocument()">
+    <div class="modal-backdrop">
       <div class="modal-container doc-modal" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <div class="modal-title">{{ docEdite() ? 'Modifier le document' : 'Ajouter un document' }}</div>
@@ -456,7 +456,7 @@
   }
 
   @if (docASupprimer(); as d) {
-    <div class="modal-backdrop" (click)="docASupprimer.set(null)">
+    <div class="modal-backdrop">
       <div class="modal-container" style="max-width:440px" (click)="$event.stopPropagation()">
         <div class="modal-header"><div class="modal-title">Supprimer le document ?</div></div>
         <p>{{ d.type_document_libelle }} — {{ d.nom_fichier }} sera définitivement supprimé.</p>
@@ -469,7 +469,7 @@
   }
 
   @if (apercu(); as d) {
-    <div class="modal-backdrop" (click)="apercu.set(null)">
+    <div class="modal-backdrop">
       <div class="apercu" (click)="$event.stopPropagation()">
         <img [src]="d.fichier" [alt]="d.type_document_libelle" />
         <div class="apercu-pied">{{ d.type_document_libelle }} — {{ d.nom_fichier }}

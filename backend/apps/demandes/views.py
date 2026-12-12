@@ -421,6 +421,9 @@ class DemandeViewSet(viewsets.ModelViewSet):
         else:
             qs = qs.filter(demandeur=user)
 
+        # « En attente » (carte de la page) : soumises ou en cours de validation
+        if self.request.query_params.get('en_attente') == 'true':
+            qs = qs.filter(statut__in=['soumise', 'en_validation'])
         return filtrer_dates(qs, self.request.query_params)
 
     def perform_create(self, serializer):

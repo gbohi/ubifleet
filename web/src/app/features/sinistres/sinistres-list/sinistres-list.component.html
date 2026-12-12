@@ -160,7 +160,7 @@
                 <th>Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody [style.--debut-numero]="(store.pagination().page - 1) * store.pagination().pageSize">
               @if (store.sinistres().length === 0) {
                 <tr>
                   <td colspan="9" class="td-empty">
@@ -484,7 +484,7 @@
 
   <!-- MODAL Confirmation suppression contrat -->
   @if (deleteContratId()) {
-    <div class="modal-backdrop" (click)="cancelDeleteContrat()">
+    <div class="modal-backdrop">
       <div class="modal-container modal-sm" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <div class="modal-title">Supprimer le contrat</div>

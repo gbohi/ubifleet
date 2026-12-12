@@ -712,3 +712,17 @@ class ReferentielsCodeTests(UtilisateursMixin, APITestCase):
         self.assertEqual(r.status_code, 200)
         s.refresh_from_db()
         self.assertEqual(s.get_type_sinistre_display(), 'Inondation / crue')   # cache vidé
+
+
+class TourneeCodeParAgenceTests(UtilisateursMixin, APITestCase):
+    """Un même code de tournée peut exister dans deux agences, une seule fois par agence."""
+
+    def test_code_unique_par_agence(self):
+        self.client.force_authenticate(self.creer_utilisateur('admin_global', 'super_admin', None))
+        url = reverse('tournee-list')
+        data = {'code': '05A', 'libelle': 'Tournée 05A', 'dotation': 50, 'km_theorique': 100}
+        self.assertEqual(self.client.post(url, {**data, 'agence': str(self.agence_a.id)}, format='json').status_code, 201)
+        self.assertEqual(self.client.post(url, {**data, 'agence': str(self.agence_b.id)}, format='json').status_code, 201)
+        r = self.client.post(url, {**data, 'code': '05a', 'agence': str(self.agence_a.id)}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('existe déjà', str(r.data['code']))

@@ -14,13 +14,17 @@
   <!-- KPIs -->
   @if (stats(); as s) {
     <div class="kpi-row">
-      <div class="kpi-card"><div class="kpi-icon blue"><i class="fas fa-file-alt"></i></div>
+      <div class="kpi-card kpi-lien" [class.actif]="activeTab()==='liste' && !filtreStatut()" (click)="filtrerCarte('')" title="Voir toutes les demandes">
+        <div class="kpi-icon blue"><i class="fas fa-file-alt"></i></div>
         <div class="kpi-info"><div class="kpi-val">{{ s.total }}</div><div class="kpi-label">Total ({{ s.brouillons }} brouillon(s))</div></div></div>
-      <div class="kpi-card"><div class="kpi-icon orange"><i class="fas fa-hourglass-half"></i></div>
+      <div class="kpi-card kpi-lien" [class.actif]="filtreStatut()==='en_attente'" (click)="filtrerCarte('en_attente')" title="Voir les demandes en attente">
+        <div class="kpi-icon orange"><i class="fas fa-hourglass-half"></i></div>
         <div class="kpi-info"><div class="kpi-val">{{ s.en_attente }}</div><div class="kpi-label">En attente</div></div></div>
-      <div class="kpi-card"><div class="kpi-icon green"><i class="fas fa-check-circle"></i></div>
+      <div class="kpi-card kpi-lien" [class.actif]="filtreStatut()==='approuvee'" (click)="filtrerCarte('approuvee')" title="Voir les demandes approuvées">
+        <div class="kpi-icon green"><i class="fas fa-check-circle"></i></div>
         <div class="kpi-info"><div class="kpi-val">{{ s.approuvees }}</div><div class="kpi-label">Approuvées</div></div></div>
-      <div class="kpi-card"><div class="kpi-icon red"><i class="fas fa-times-circle"></i></div>
+      <div class="kpi-card kpi-lien" [class.actif]="filtreStatut()==='rejetee'" (click)="filtrerCarte('rejetee')" title="Voir les demandes rejetées">
+        <div class="kpi-icon red"><i class="fas fa-times-circle"></i></div>
         <div class="kpi-info"><div class="kpi-val">{{ s.rejetees }}</div><div class="kpi-label">Rejetées</div></div></div>
     </div>
   }
@@ -61,14 +65,11 @@
         <div class="filter-group">
           <label class="filter-label"><i class="fas fa-circle"></i> Statut</label>
           <select class="form-control" (change)="onFiltreChange('statut',$event)">
-            <option value="">Tous statuts</option>
-            <option value="brouillon">Brouillon</option>
-            <option value="soumise">Soumise</option>
-            <option value="en_validation">En validation</option>
-            <option value="approuvee">Approuvée</option>
-            <option value="rejetee">Rejetée</option>
-            <option value="annulee">Annulée</option>
-            <option value="cloturee">Clôturée</option>
+            <option value="" [selected]="!filtreStatut()">Tous statuts</option>
+            <option value="en_attente" [selected]="filtreStatut()==='en_attente'">En attente (soumise ou en validation)</option>
+            @for (st of statutsFiltre; track st.value) {
+              <option [value]="st.value" [selected]="filtreStatut()===st.value">{{ st.label }}</option>
+            }
           </select>
         </div>
         <div class="filter-group">
@@ -258,7 +259,7 @@
 
 <!-- ══ POPUP : Création / modification ══ -->
 @if (formOuvert()) {
-  <div class="modal-backdrop" (click)="fermerFormulaire()">
+  <div class="modal-backdrop">
     <div class="modal-box modal-form" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title">
@@ -489,7 +490,7 @@
 
 <!-- ══ POPUP : Supprimer un brouillon ══ -->
 @if (supprimerConfirm(); as d) {
-  <div class="modal-backdrop modal-top" (click)="supprimerConfirm.set(null)">
+  <div class="modal-backdrop modal-top">
     <div class="modal-container modal-sm" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title"><i class="fas fa-trash" style="color:var(--danger)"></i> Supprimer le brouillon</div>
@@ -507,7 +508,7 @@
 
 <!-- ══ MODALE : Détail demande ══ -->
 @if (demandeDetail(); as d) {
-  <div class="modal-backdrop" (click)="fermerDetail()">
+  <div class="modal-backdrop">
     <div class="modal-box modal-detail" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title">
@@ -661,7 +662,7 @@
 
 <!-- ══ POPUP : Annuler demande ══ -->
  @if (annulerConfirm()) {
-  <div class="modal-backdrop modal-top" (click)="annulerConfirmCancel()">
+  <div class="modal-backdrop modal-top">
     <div class="modal-container modal-sm" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title"><i class="fas fa-times-circle" style="color:var(--danger)"></i> Annuler la demande</div>
@@ -686,7 +687,7 @@
 
 <!-- ══ MODALE : Validation demande ══ -->
 @if (validationModal(); as d) {
-  <div class="modal-backdrop" (click)="fermerValidation()">
+  <div class="modal-backdrop">
     <div class="modal-box" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title">

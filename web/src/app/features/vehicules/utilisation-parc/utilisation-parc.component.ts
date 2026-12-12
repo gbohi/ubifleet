@@ -12,15 +12,22 @@ import {
   FiltresAnalyse, FiltresAnalyseComponent, exporterCsv,
 } from '../../carburant/analyses/filtres-analyse.component';
 
+import { PaginationComponent, paginer } from '../../../shared/pagination/pagination.component';
 @Component({
   selector: 'ubi-utilisation-parc',
   standalone: true,
-  imports: [DecimalPipe, DatePipe, FiltresAnalyseComponent, InfoOngletComponent],
+  imports: [PaginationComponent, DecimalPipe, DatePipe, FiltresAnalyseComponent, InfoOngletComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../../carburant/analyses/analyses.scss', './utilisation-parc.component.scss'],
   templateUrl: './utilisation-parc.component.html',
 })
 export class UtilisationParcComponent implements OnInit, OnDestroy {
+  // Pagination : Lignes
+  readonly tailleLignes = 25;
+  pageLignes = signal(1);
+  pageCourLignes = computed(() => Math.min(this.pageLignes(), Math.max(1, Math.ceil(this.lignes().length / this.tailleLignes))));
+  vueLignes = computed(() => paginer<any>(this.lignes(), this.pageCourLignes(), this.tailleLignes));
+
   private api = inject(VehiculeApiService);
   private agenceApi = inject(AgenceApiService);
   private canvas = viewChild<ElementRef<HTMLCanvasElement>>('courbe');

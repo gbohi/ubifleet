@@ -296,7 +296,7 @@
 
 <!-- Lightbox aperçu photo -->
 @if (lightboxPhoto(); as photo) {
-  <div class="lightbox-backdrop no-print" (click)="closeLightbox()">
+  <div class="lightbox-backdrop no-print">
     <div class="lightbox-container" (click)="$event.stopPropagation()">
       <button class="lightbox-close" (click)="closeLightbox()">
         <i class="fas fa-times"></i>

@@ -258,7 +258,7 @@
 </div>
 
 @if (showSuppression()) {
-  <div class="modal-backdrop" (click)="showSuppression.set(false)">
+  <div class="modal-backdrop">
     <div class="modal-container" style="max-width:440px" (click)="$event.stopPropagation()">
       <div class="modal-header"><div class="modal-title">Supprimer le dossier ?</div></div>
       <p>Le dossier, ses pièces jointes et la dépense « Sinistre » associée seront supprimés définitivement.</p>
@@ -273,7 +273,7 @@
 
 <!-- MODAL CHANGEMENT STATUT -->
 @if (showStatutModal()) {
-  <div class="modal-backdrop" (click)="closeStatutModal()">
+  <div class="modal-backdrop">
     <div class="modal-container" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title">Changer le statut du dossier</div>

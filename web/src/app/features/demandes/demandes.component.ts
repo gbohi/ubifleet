@@ -53,6 +53,12 @@ export class DemandesComponent implements OnInit {
   vue             = signal('mes_demandes');
   filtreSearch    = signal('');
   filtreStatut    = signal('');
+  readonly statutsFiltre = [
+    { value: 'brouillon', label: 'Brouillon' }, { value: 'soumise', label: 'Soumise' },
+    { value: 'en_validation', label: 'En validation' }, { value: 'approuvee', label: 'Approuvée' },
+    { value: 'rejetee', label: 'Rejetée' }, { value: 'annulee', label: 'Annulée' },
+    { value: 'cloturee', label: 'Clôturée' },
+  ];
   filtrePrio      = signal('');
   filtreType      = signal('');
   filtreDebut     = signal('');
@@ -152,7 +158,8 @@ export class DemandesComponent implements OnInit {
       vue: this.vue(), page: this.filtrePage(), page_size: this.pageSize
     };
     if (this.filtreSearch()) params['search']       = this.filtreSearch();
-    if (this.filtreStatut()) params['statut']       = this.filtreStatut();
+    if (this.filtreStatut() === 'en_attente') params['en_attente'] = 'true';
+    else if (this.filtreStatut()) params['statut']  = this.filtreStatut();
     if (this.filtrePrio())   params['priorite']     = this.filtrePrio();
     if (this.filtreType())   params['type_demande'] = this.filtreType();
     if (this.filtreDebut())  params['date_debut']   = this.filtreDebut();
@@ -191,6 +198,14 @@ export class DemandesComponent implements OnInit {
   onVueChange(v: string): void {
     this.vue.set(v); this.filtrePage.set(1);
     this.loadDemandes(); this.loadStats();
+  }
+
+  /** Clic sur une carte (Total, En attente, Approuvées, Rejetées) : liste filtrée. */
+  filtrerCarte(statut: string): void {
+    this.activeTab.set('liste');
+    this.filtreStatut.set(this.filtreStatut() === statut ? '' : statut);
+    this.filtrePage.set(1);
+    this.loadDemandes();
   }
 
   onFiltreChange(field: string, e: Event): void {

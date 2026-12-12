@@ -59,8 +59,8 @@
     <div class="p-table-wrap">
       <table class="p-table">
         <thead><tr><th>Date d'effet</th><th class="num">Prix</th><th>Statut</th><th class="p-hide-m">Commentaire</th><th class="p-hide-m">Saisi par</th><th class="p-col-actions"></th></tr></thead>
-        <tbody>
-          @for (p of historique(); track p.id) {
+        <tbody [style.--debut-numero]="(pageCourHistorique() - 1) * tailleHistorique">
+          @for (p of vueHistorique(); track p.id) {
             <tr [class.inactif]="p.statut === 'passe'">
               <td>{{ p.date_effet | date:'dd/MM/yyyy' }}</td>
               <td class="num"><strong>{{ p.prix | number:'1.0-0' }}</strong> FCFA</td>
@@ -84,6 +84,7 @@
           }
         </tbody>
       </table>
+        <ubi-pagination [total]="historique().length" [page]="pageCourHistorique()" [taille]="tailleHistorique" (pageChange)="pageHistorique.set($event)" />
     </div>
   }
 </section>

@@ -43,7 +43,7 @@
 
   <!-- Filtres -->
   <div class="card filters-card">
-    <div class="filters-grid">
+    <div class="filters-grid filtres-standard">
 
       <div class="filter-group">
         <label class="filter-label"><i class="fas fa-car"></i> Véhicule</label>
@@ -52,20 +52,17 @@
       </div>
 
       <div class="filter-group">
-        <label class="filter-label"><i class="fas fa-search"></i> Recherche</label>
-        <div class="search-box">
-          <i class="fas fa-search"></i>
-          <input type="text" placeholder="Tournée, notes…"
-                 [value]="searchImmat()" (input)="onSearch($event)" />
-        </div>
+        <label class="filter-label" for="rk-search"><i class="fas fa-search"></i> Recherche</label>
+        <input id="rk-search" type="search" class="form-control" placeholder="Tournée, notes…"
+               [value]="searchImmat()" (input)="onSearch($event)" />
       </div>
 
       <div class="filter-group">
         <label class="filter-label"><i class="fas fa-tag"></i> Type de mouvement</label>
-        <select class="form-control" [value]="filterType()" (change)="onType($event)">
-          <option value="">Tous les types</option>
+        <select class="form-control" (change)="onType($event)">
+          <option value="" [selected]="!filterType()">Tous</option>
           @for (t of typesMvt.tous(); track t.code) {
-            @if (t.pour_releves) { <option [value]="t.code">{{ t.libelle }}</option> }
+            @if (t.pour_releves) { <option [value]="t.code" [selected]="filterType() === t.code">{{ t.libelle }}</option> }
           }
         </select>
       </div>
@@ -145,7 +142,7 @@
                 <th style="width:150px"></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody [style.--debut-numero]="(page() - 1) * 20">
               @for (r of releves(); track r.id) {
                 <tr>
                   <td>
@@ -347,7 +344,7 @@
 
 <!-- LIGHTBOX Photo tableau de bord -->
 @if (photoLightbox()) {
-  <div class="lightbox-backdrop" (click)="fermerPhoto()">
+  <div class="lightbox-backdrop">
     <div class="lightbox-container" (click)="$event.stopPropagation()">
       <div class="lightbox-header">
         <div class="lightbox-title">
@@ -377,7 +374,7 @@
 }
 
 @if (historiqueDe(); as r) {
-  <div class="modal-backdrop" (click)="historiqueDe.set(null)">
+  <div class="modal-backdrop">
     <div class="modal-container" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title"><i class="fas fa-history"></i> Historique — {{ r.vehicule_immat }}, relevé du {{ r.date_releve | date:'dd/MM/yyyy' }}</div>

@@ -25,7 +25,7 @@ export class VehiculesListComponent implements OnInit {
   private vehiculeApi = inject(VehiculeApiService);
 
   agences       = signal<Agence[]>([]);
-  viewMode      = signal<'cards' | 'table'>('cards');
+  viewMode      = signal<'cards' | 'table'>('table');   // liste par défaut
   deleteConfirm = signal<string | null>(null);
 
   statutsDisponibles = signal<any[]>([]);

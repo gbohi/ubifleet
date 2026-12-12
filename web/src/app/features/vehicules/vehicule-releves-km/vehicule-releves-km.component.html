@@ -92,7 +92,7 @@
                 <th>Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody [style.--debut-numero]="(page() - 1) * 20">
               @for (r of releves(); track r.id) {
                 <tr>
                   <td>
@@ -203,7 +203,7 @@
 
 <!-- MODAL Historique des corrections -->
 @if (historiqueDe(); as r) {
-  <div class="modal-backdrop" (click)="historiqueDe.set(null)">
+  <div class="modal-backdrop">
     <div class="modal-container" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title"><i class="fas fa-history"></i> Historique — relevé du {{ r.date_releve | date:'dd/MM/yyyy' }}</div>
@@ -216,7 +216,7 @@
 
 <!-- LIGHTBOX Photo tableau de bord -->
 @if (photoLightbox()) {
-  <div class="lightbox-backdrop" (click)="closeLightbox()">
+  <div class="lightbox-backdrop">
     <div class="lightbox-container" (click)="$event.stopPropagation()">
       <div class="lightbox-header">
         <div class="lightbox-title">

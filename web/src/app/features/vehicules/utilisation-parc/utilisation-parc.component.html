@@ -58,8 +58,8 @@
           <th class="num triable" (click)="trier('cout_km')" title="Toutes les dépenses du véhicule sur la période (carburant compris) ÷ km parcourus">Coût / km</th>
           <th class="num triable" (click)="trier('km_avant_revision')">Révision</th>
         </tr></thead>
-        <tbody>
-          @for (l of lignes(); track l.vehicule_id) {
+        <tbody [style.--debut-numero]="(pageCourLignes() - 1) * tailleLignes">
+          @for (l of vueLignes(); track l.vehicule_id) {
             <tr class="up-ligne" (click)="ouvrir(l)" title="Voir la courbe du compteur">
               <td class="nowrap"><span class="fort">{{ l.immatriculation }}</span>
                 <div class="muted petit">{{ l.marque }} {{ l.modele }}{{ l.statut ? ' · ' + l.statut : '' }}</div></td>
@@ -90,6 +90,7 @@
           }
         </tbody>
       </table>
+        <ubi-pagination [total]="lignes().length" [page]="pageCourLignes()" [taille]="tailleLignes" (pageChange)="pageLignes.set($event)" />
     </div>
   } @else {
     <div class="an-vide">Aucun véhicule dans cette vue.</div>
@@ -97,7 +98,7 @@
 }
 
 @if (detail(); as l) {
-  <div class="modal-backdrop" (click)="fermer()">
+  <div class="modal-backdrop">
     <div class="modal-container up-modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title"><i class="fas fa-chart-line"></i> Compteur — {{ l.immatriculation }}</div>

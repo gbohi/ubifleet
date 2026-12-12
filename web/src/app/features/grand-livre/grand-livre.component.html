@@ -176,7 +176,7 @@
                 <th class="sortable num" (click)="trierLignes('credit')">Crédit <i class="fas {{ iconeTri('credit') }}"></i></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody [style.--debut-numero]="(lignesPage() - 1) * 25">
               @for (l of lignes(); track l.id) {
                 <tr>
                   @if (plusieursAgences()) { <td><span class="agence-code" [title]="l.libelle_agence">{{ l.code_agence }}</span></td> }
@@ -483,7 +483,7 @@
   }
 
   @if (suppression(); as h) {
-    <div class="modal-backdrop" (click)="suppression.set(null)">
+    <div class="modal-backdrop">
       <div class="modal-container" style="max-width:480px" (click)="$event.stopPropagation()">
         <div class="modal-header"><div class="modal-title">Supprimer l'import ?</div></div>
         <p>« {{ h.fichier_nom }} » du {{ h.date_import | date:'dd/MM/yyyy HH:mm' }} :

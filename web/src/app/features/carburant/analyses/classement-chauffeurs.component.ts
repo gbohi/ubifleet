@@ -8,10 +8,11 @@ import { Agence } from '../../../core/models';
 import { InfoOngletComponent } from '../../../shared/info-onglet/info-onglet.component';
 import { FiltresAnalyse, FiltresAnalyseComponent, exporterCsv } from './filtres-analyse.component';
 
+import { PaginationComponent, paginer } from '../../../shared/pagination/pagination.component';
 @Component({
   selector: 'ubi-classement-chauffeurs',
   standalone: true,
-  imports: [DecimalPipe, FiltresAnalyseComponent, InfoOngletComponent],
+  imports: [PaginationComponent, DecimalPipe, FiltresAnalyseComponent, InfoOngletComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./analyses.scss'],
   template: `
@@ -28,7 +29,7 @@ import { FiltresAnalyse, FiltresAnalyseComponent, exporterCsv } from './filtres-
 
     @if (lignes().length) {
       <div class="an-table-wrap">
-        <table class="an-table">
+        <table class="sans-numero an-table">
           <thead><tr>
             <th class="num">#</th>
             <th class="triable" (click)="trier('chauffeur')">Chauffeur</th>
@@ -42,10 +43,10 @@ import { FiltresAnalyse, FiltresAnalyseComponent, exporterCsv } from './filtres-
             <th class="num triable" (click)="trier('ecart_pct')">Écart</th>
             <th class="num triable" (click)="trier('nb_anomalies')">Anomalies</th>
           </tr></thead>
-          <tbody>
-            @for (l of triees(); track l.chauffeur_id; let i = $index) {
+          <tbody [style.--debut-numero]="(pageCourLignes() - 1) * tailleLignes">
+            @for (l of vueLignes(); track l.chauffeur_id; let i = $index) {
               <tr>
-                <td class="num muted">{{ i + 1 }}</td>
+                <td class="num muted">{{ (pageCourLignes() - 1) * tailleLignes + i + 1 }}</td>
                 <td class="fort" [class.muted]="!l.chauffeur_id">{{ l.chauffeur }}</td>
                 <td class="num">{{ l.nb_prises }}</td>
                 <td class="num">{{ l.nb_vehicules }}</td>
@@ -61,6 +62,7 @@ import { FiltresAnalyse, FiltresAnalyseComponent, exporterCsv } from './filtres-
             }
           </tbody>
         </table>
+        <ubi-pagination [total]="triees().length" [page]="pageCourLignes()" [taille]="tailleLignes" (pageChange)="pageLignes.set($event)" />
       </div>
       <p class="an-note">Référence : consommation théorique de référence des véhicules conduits (fiche véhicule), pondérée par les km.
         Les prises sans chauffeur sont regroupées en dernière ligne.</p>
@@ -70,6 +72,12 @@ import { FiltresAnalyse, FiltresAnalyseComponent, exporterCsv } from './filtres-
   `,
 })
 export class ClassementChauffeursComponent {
+  // Pagination : Lignes
+  readonly tailleLignes = 25;
+  pageLignes = signal(1);
+  pageCourLignes = computed(() => Math.min(this.pageLignes(), Math.max(1, Math.ceil(this.triees().length / this.tailleLignes))));
+  vueLignes = computed(() => paginer<any>(this.triees(), this.pageCourLignes(), this.tailleLignes));
+
   agences = input<Agence[]>([]);
   private api = inject(CarburantApiService);
 

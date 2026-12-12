@@ -115,7 +115,7 @@
 
 <!-- MODAL Créer / Modifier rôle -->
 @if (showModal()) {
-  <div class="modal-backdrop" (click)="closeModal()">
+  <div class="modal-backdrop">
     <div class="modal-container" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title">
@@ -223,7 +223,7 @@
 
 <!-- MODAL Confirmation suppression -->
 @if (deleteId()) {
-  <div class="modal-backdrop" (click)="cancelDelete()">
+  <div class="modal-backdrop">
     <div class="modal-container modal-sm" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title">Supprimer le rôle</div>

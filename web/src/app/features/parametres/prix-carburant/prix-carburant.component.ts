@@ -9,15 +9,22 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CarburantApiService } from '../../../core/services/api.service';
 
+import { PaginationComponent, paginer } from '../../../shared/pagination/pagination.component';
 @Component({
   selector: 'ubi-param-prix-carburant',
   standalone: true,
-  imports: [ReactiveFormsModule, DecimalPipe, DatePipe],
+  imports: [PaginationComponent, ReactiveFormsModule, DecimalPipe, DatePipe],
   templateUrl: './prix-carburant.component.html',
   styleUrls: ['./prix-carburant.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PrixCarburantComponent implements OnInit {
+  // Pagination : Historique
+  readonly tailleHistorique = 25;
+  pageHistorique = signal(1);
+  pageCourHistorique = computed(() => Math.min(this.pageHistorique(), Math.max(1, Math.ceil(this.historique().length / this.tailleHistorique))));
+  vueHistorique = computed(() => paginer<any>(this.historique(), this.pageCourHistorique(), this.tailleHistorique));
+
   private api = inject(CarburantApiService);
   private fb  = inject(FormBuilder);
 

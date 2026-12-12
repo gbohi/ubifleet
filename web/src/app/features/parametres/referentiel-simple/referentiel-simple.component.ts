@@ -8,6 +8,7 @@ import { HttpClient } from '@angular/common/http';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { environment } from '@env/environment';
 import { messageErreurApi } from '../../../core/services/fenetre-saisie.service';
+import { PaginationComponent, paginer } from '../../../shared/pagination/pagination.component';
 
 interface Element {
   id: number; code: string; libelle: string; ordre: number; actif: boolean; nb_utilisations: number;
@@ -22,7 +23,7 @@ export interface ChampChoix { cle: string; libelle: string; options: { value: st
 @Component({
   selector: 'ubi-referentiel-simple',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PaginationComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../parametres.component.scss'],
   template: `
@@ -37,7 +38,7 @@ export interface ChampChoix { cle: string; libelle: string; options: { value: st
           }
         </div>
         <div class="p-actions">
-          <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+          <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value); page.set(1)" />
           <button class="btn btn-outline btn-sm" (click)="exporter()"><i class="fas fa-file-csv"></i> Exporter</button>
           @if (ecriture()) {
             <button class="btn btn-green btn-sm" (click)="ouvrir(null)"><i class="fas fa-plus"></i> {{ libelleNouveau() }}</button>
@@ -50,8 +51,8 @@ export interface ChampChoix { cle: string; libelle: string; options: { value: st
           <thead><tr><th class="num p-hide-m">Ordre</th><th>Libellé</th><th class="p-hide-m">Code</th>
             @for (c of champs(); track c.cle) { <th class="p-hide-m">{{ c.libelle }}</th> }
             <th class="num">{{ colonneUtilisations() }}</th><th class="p-col-toggle">Actif</th><th class="p-col-actions"></th></tr></thead>
-          <tbody>
-            @for (x of filtres(); track x.id) {
+          <tbody [style.--debut-numero]="(pageCourante() - 1) * taillePage">
+            @for (x of pageFiltres(); track x.id) {
               <tr [class.inactif]="!x.actif">
                 <td class="num muted p-hide-m">{{ x.ordre }}</td>
                 <td>{{ x.libelle }}
@@ -75,11 +76,12 @@ export interface ChampChoix { cle: string; libelle: string; options: { value: st
             }
           </tbody>
         </table>
+        <ubi-pagination [total]="filtres().length" [page]="pageCourante()" [taille]="taillePage" (pageChange)="page.set($event)" />
       </div>
     </section>
 
     @if (edite() !== undefined) {
-      <div class="modal-backdrop" (click)="edite.set(undefined)">
+      <div class="modal-backdrop">
         <div class="modal-container" (click)="$event.stopPropagation()">
           <div class="modal-header">
             <div class="modal-title">{{ edite() ? 'Modifier' : libelleNouveau() }}</div>
@@ -145,6 +147,11 @@ export class ReferentielSimpleComponent implements OnInit {
   notice = signal('');
   erreur = signal('');
   edite = signal<Element | null | undefined>(undefined);
+  readonly taillePage = 25;
+  page = signal(1);
+  pageCourante = computed(() => Math.min(this.page(), Math.max(1, Math.ceil(this.filtres().length / this.taillePage))));
+  pageFiltres = computed(() => paginer<any>(this.filtres(), this.pageCourante(), this.taillePage));
+
   filtres = computed(() => {
     const q = this.recherche().trim().toLowerCase();
     return q ? this.elements().filter(x => `${x.libelle} ${x.code}`.toLowerCase().includes(q)) : this.elements();

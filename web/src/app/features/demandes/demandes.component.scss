@@ -280,3 +280,7 @@ textarea.form-control{height:auto;padding:10px 12px;}
 @media (max-width: 600px)  { .filters-grid-6 { grid-template-columns: 1fr 1fr; } }
 .vue-bar { flex-wrap: wrap; }
 @media (max-width: 700px) { .demande-card { flex-wrap: wrap; } .demande-actions { flex-direction: row; width: 100%; justify-content: flex-end; } }
+
+.kpi-card.kpi-lien { cursor: pointer; transition: box-shadow .15s, border-color .15s;
+  &:hover { box-shadow: var(--shadow-md); }
+  &.actif { border-color: var(--navy); box-shadow: 0 0 0 2px rgba(9, 36, 64, .15); } }

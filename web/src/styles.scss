@@ -754,3 +754,84 @@ table.ubi-table {
 // Fenêtre de saisie : donnée figée / saisie hors délai
 .icone-verrou { display: inline-flex; width: 30px; justify-content: center; color: var(--gray-300); font-size: 13px; cursor: help; }
 .badge-hd { display: inline-block; margin-top: 3px; font-size: 10px; cursor: help; }
+
+// ── Numérotation des lignes de tableaux ──────────────────────────────
+// Ajoutée automatiquement à tout tableau qui a un en-tête (<thead>).
+// - listes paginées : [style.--debut-numero]="(page - 1) * taille" sur le
+//   <tbody> pour continuer la numérotation d'une page à l'autre ;
+// - exclusion d'un tableau : classe « sans-numero » ;
+// - lignes non numérotées : messages (une seule cellule fusionnée) et
+//   lignes de total (classe « ligne-total »).
+table:has(> thead):not(.sans-numero) {
+  > tbody { counter-reset: numero-ligne var(--debut-numero, 0); }
+  > thead > tr::before {
+    content: 'N°';
+    display: table-cell;
+    width: 1%;
+    padding: 10px 8px 10px 14px;
+    font-size: 11px; font-weight: 600; letter-spacing: .5px;
+    color: var(--gray-500); white-space: nowrap; text-align: right;
+    vertical-align: middle;
+  }
+  > tbody > tr::before {
+    counter-increment: numero-ligne;
+    content: counter(numero-ligne);
+    display: table-cell;
+    width: 1%;
+    padding: 0 8px 0 14px;
+    font-size: 12px; font-variant-numeric: tabular-nums;
+    color: var(--gray-400); text-align: right; white-space: nowrap;
+    vertical-align: middle;
+  }
+  > tbody > tr:has(> td[colspan]:only-child)::before,
+  > tbody > tr.ligne-total::before,
+  > tfoot > tr::before {
+    counter-increment: none;
+    content: '';
+    display: table-cell;
+  }
+}
+
+// ── Zones de filtre : style commun (modèle : page Demandes) ──────────
+// Libellé en petites capitales au-dessus du champ, champ blanc à bordure
+// fine, flèche discrète sur les listes, contour vert au focus.
+.filtres-standard {
+  display: grid; gap: 10px 12px; align-items: end;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  .fs-large { grid-column: span 2; }
+  @media (max-width: 520px) { grid-template-columns: 1fr; .fs-large { grid-column: auto; } }
+}
+.filtres-carte { padding: 14px 18px; margin-bottom: 14px; }
+.filtres-pied {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-height: 30px;
+  margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--gray-100);
+  .fp-sep { flex: 1; }
+  .fp-compte { font-size: 13px; color: var(--gray-500); }
+}
+.filter-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.filter-label {
+  font-size: 11px; font-weight: 600; color: var(--gray-500);
+  text-transform: uppercase; letter-spacing: .5px;
+  display: flex; align-items: center; gap: 5px;
+  i { font-size: 10px; color: var(--gray-400); }
+}
+.filter-dates { display: flex; align-items: center; gap: 6px;
+  span { color: var(--gray-400); font-size: 12px; } .form-control { flex: 1; min-width: 0; } }
+
+:is(.filter-group, .filtres-standard, .fa-champ) {
+  :is(input.form-control, select.form-control),
+  ubi-select-recherche .sr-champ {
+    width: 100%; height: 36px; box-sizing: border-box;
+    padding: 0 12px; font-size: 13px; font-family: var(--font-body); color: var(--gray-700);
+    background-color: var(--white);
+    border: 1.5px solid var(--gray-200); border-radius: var(--radius-md);
+    outline: none; transition: border-color .15s, box-shadow .15s;
+    &:focus { border-color: var(--green-dark); box-shadow: 0 0 0 3px rgba(91, 217, 136, .12); }
+    &::placeholder { color: var(--gray-400); }
+  }
+  select.form-control {
+    appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 28px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239ca3af' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 8px center;
+  }
+}

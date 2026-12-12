@@ -90,49 +90,62 @@
   @if (activeTab() === 'pleins') {
 
     <!-- Filtres -->
-    <div class="filters-bar">
-      <div class="search-box">
-        <i class="fas fa-search"></i>
-        <input type="text" placeholder="Bon, immatriculation, station…"
-               (input)="onSearch($event)" />
-      </div>
-      <select class="form-control filter-select" (change)="onAgenceFilter($event)">
-        <option value="">Toutes les agences</option>
-        @for (a of agences(); track a.id) {
-          <option [value]="a.id">{{ a.nom }}</option>
+    <div class="card filtres-carte">
+      <div class="filtres-standard">
+        <div class="filter-group fs-large">
+          <label class="filter-label" for="cb-search"><i class="fas fa-search"></i> Recherche</label>
+          <input id="cb-search" type="search" class="form-control" placeholder="Bon, immatriculation, station…"
+                 [value]="store.filters().search" (input)="onSearch($event)" />
+        </div>
+        @if (agences().length > 1) {
+          <div class="filter-group">
+            <label class="filter-label" for="cb-agence"><i class="fas fa-building"></i> Agence</label>
+            <select id="cb-agence" class="form-control" (change)="onAgenceFilter($event)">
+              <option value="" [selected]="!store.filters().agence">Toutes</option>
+              @for (a of agences(); track a.id) {
+                <option [value]="a.id" [selected]="store.filters().agence === a.id">{{ a.nom }}</option>
+              }
+            </select>
+          </div>
         }
-      </select>
-      <div class="filter-sr">
-        <ubi-select-recherche placeholder="Véhicule…" [options]="vehiculesFiltre()"
-                              [selection]="store.filters().vehicule" (choix)="onFiltreListe('vehicule', $event)" />
+        <div class="filter-group">
+          <label class="filter-label"><i class="fas fa-car"></i> Véhicule</label>
+          <ubi-select-recherche placeholder="Immatriculation…" [options]="vehiculesFiltre()"
+                                [selection]="store.filters().vehicule" (choix)="onFiltreListe('vehicule', $event)" />
+        </div>
+        <div class="filter-group">
+          <label class="filter-label"><i class="fas fa-user"></i> Chauffeur</label>
+          <ubi-select-recherche placeholder="Nom ou matricule…" [options]="chauffeursFiltre()"
+                                [selection]="store.filters().chauffeur" (choix)="onFiltreListe('chauffeur', $event)" />
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="cb-type"><i class="fas fa-tag"></i> Type</label>
+          <select id="cb-type" class="form-control" (change)="onFiltreListe('type_mouvement', $any($event.target).value)">
+            <option value="" [selected]="!store.filters().type_mouvement">Tous</option>
+            @for (t of typesMvt.tous(); track t.code) {
+              @if (t.pour_prises) { <option [value]="t.code" [selected]="store.filters().type_mouvement === t.code">{{ t.libelle }}</option> }
+            }
+          </select>
+        </div>
+        <div class="filter-group fs-large">
+          <label class="filter-label" for="cb-du"><i class="fas fa-calendar"></i> Période</label>
+          <div class="filter-dates">
+            <input id="cb-du" type="date" class="form-control" title="Du" [value]="store.filters().date_min"
+                   (change)="onFiltreListe('date_min', $any($event.target).value)" />
+            <span>→</span>
+            <input id="cb-au" type="date" class="form-control" title="Au" [value]="store.filters().date_max"
+                   (change)="onFiltreListe('date_max', $any($event.target).value)" />
+          </div>
+        </div>
       </div>
-      <div class="filter-sr">
-        <ubi-select-recherche placeholder="Chauffeur…" [options]="chauffeursFiltre()"
-                              [selection]="store.filters().chauffeur" (choix)="onFiltreListe('chauffeur', $event)" />
-      </div>
-      <select class="form-control filter-select" [value]="store.filters().type_mouvement"
-              (change)="onFiltreListe('type_mouvement', $any($event.target).value)">
-        <option value="">Tous les types</option>
-        @for (t of typesMvt.tous(); track t.code) {
-          @if (t.pour_prises) { <option [value]="t.code">{{ t.libelle }}</option> }
+      <div class="filtres-pied">
+        @if (store.hasActiveFilters()) {
+          <button class="btn btn-outline btn-sm" (click)="resetFilters()"><i class="fas fa-times"></i> Réinitialiser les filtres</button>
         }
-      </select>
-      <div class="filter-dates" title="Période des prises de carburant">
-        <input type="date" class="form-control" aria-label="Du" [value]="store.filters().date_min"
-               (change)="onFiltreListe('date_min', $any($event.target).value)" />
-        <span>au</span>
-        <input type="date" class="form-control" aria-label="Au" [value]="store.filters().date_max"
-               (change)="onFiltreListe('date_max', $any($event.target).value)" />
+        <span class="fp-sep"></span>
+        <span class="fp-compte"><strong>{{ store.pagination().total }}</strong> prise(s) de carburant</span>
       </div>
     </div>
-
-    @if (store.hasActiveFilters()) {
-      <div class="chip-row">
-        <button class="chip chip-reset" (click)="resetFilters()">
-          <i class="fas fa-times"></i> Réinitialiser les filtres
-        </button>
-      </div>
-    }
 
     <!-- Chargement -->
     @if (store.isLoading()) {
@@ -173,7 +186,7 @@
                 <th>Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody [style.--debut-numero]="(store.pagination().page - 1) * store.pagination().pageSize">
               @if (store.pleins().length === 0) {
                 <tr>
                   <td colspan="12" class="td-empty">
@@ -372,7 +385,7 @@
 
   <!-- ── LIGHTBOX PHOTO TABLEAU DE BORD ── -->
   @if (photoLightbox()) {
-    <div class="lightbox-backdrop" (click)="closePhoto()">
+    <div class="lightbox-backdrop">
       <div class="lightbox-container" (click)="$event.stopPropagation()">
         <div class="lightbox-header">
           <div class="lightbox-title">

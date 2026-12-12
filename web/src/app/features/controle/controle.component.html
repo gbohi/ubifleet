@@ -104,7 +104,7 @@
             <th style="text-align:center">Photos</th><th style="text-align:center">Statut</th>
             <th style="text-align:right">Actions</th>
           </tr></thead>
-          <tbody>
+          <tbody [style.--debut-numero]="(filtrePage() - 1) * pageSize">
             @for (f of fiches(); track f.id) {
               <tr class="ligne-cliquable" (click)="voirRapport(f.id)">
                 <td>
@@ -157,7 +157,7 @@
 
 <!-- ══ POPUP : CRÉATION / MODIFICATION ══ -->
 @if (formOuvert()) {
-  <div class="modal-backdrop" (click)="fermerFormulaire()">
+  <div class="modal-backdrop">
     <div class="modal-container modal-fiche" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title">
@@ -295,7 +295,7 @@
 }
 
 @if (aSupprimer(); as f) {
-  <div class="modal-backdrop" (click)="aSupprimer.set(null)">
+  <div class="modal-backdrop">
     <div class="modal-container" style="max-width:440px" (click)="$event.stopPropagation()">
       <div class="modal-header"><div class="modal-title">Supprimer la fiche ?</div></div>
       <p>Fiche {{ f.type_controle_display | lowercase }} de {{ f.vehicule_immat }} du {{ f.date_heure | date:'dd/MM/yyyy HH:mm' }}

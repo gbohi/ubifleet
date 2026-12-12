@@ -29,10 +29,11 @@ export type Section =
   | 'circuits' | 'elements';
 
 
+import { PaginationComponent, paginer } from '../../shared/pagination/pagination.component';
 @Component({
   selector: 'ubi-parametres',
   standalone: true,
-  imports: [HubCartesComponent, ReactiveFormsModule, DecimalPipe, DatePipe, SeuilsComponent, CircuitsValidationComponent, ElementsControleComponent, PrixCarburantComponent, FenetreSaisieComponent, ReferentielSimpleComponent],
+  imports: [PaginationComponent, HubCartesComponent, ReactiveFormsModule, DecimalPipe, DatePipe, SeuilsComponent, CircuitsValidationComponent, ElementsControleComponent, PrixCarburantComponent, FenetreSaisieComponent, ReferentielSimpleComponent],
   templateUrl: './parametres.component.html',
   styleUrls: ['./parametres.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -115,6 +116,12 @@ export class ParametresComponent implements OnInit {
   /** Rubrique ouverte ; null = accueil en cartes. */
   section   = signal<Section | null>(null);
   recherche = signal('');
+  /** Pagination des listes de la rubrique ouverte (25 lignes). */
+  readonly taillePage = 25;
+  pageListe = signal(1);
+  /** Page courante, ramenée dans les bornes si la liste a raccourci. */
+  pageDe(total: number): number { return Math.min(this.pageListe(), Math.max(1, Math.ceil(total / this.taillePage))); }
+  paginerListe<T>(liste: T[]): T[] { return paginer(liste, this.pageDe(liste.length), this.taillePage); }
   notice    = signal<{ type: 'ok' | 'err'; texte: string } | null>(null);
 
   /** Thème et libellé de la rubrique ouverte (fil d'Ariane). */
@@ -177,6 +184,7 @@ export class ParametresComponent implements OnInit {
   allerA(section: Section | string | null): void {
     this.section.set(section as Section | null);
     this.recherche.set('');
+    this.pageListe.set(1);
     this.notice.set(null);
     // Historique du navigateur : « Précédent » revient à l'accueil des paramètres
     this.router.navigate([], { relativeTo: this.route, queryParams: { section: section || null } });

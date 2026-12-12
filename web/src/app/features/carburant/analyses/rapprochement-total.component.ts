@@ -17,10 +17,11 @@ const STATUTS: Record<string, { libelle: string; classe: string }> = {
   prise_sans_transaction: { libelle: 'Prise sans facture', classe: 'badge-info' },
 };
 
+import { PaginationComponent, paginer } from '../../../shared/pagination/pagination.component';
 @Component({
   selector: 'ubi-rapprochement-total',
   standalone: true,
-  imports: [DecimalPipe, DatePipe, RouterLink, FiltresAnalyseComponent, InfoOngletComponent],
+  imports: [PaginationComponent, DecimalPipe, DatePipe, RouterLink, FiltresAnalyseComponent, InfoOngletComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./analyses.scss'],
   template: `
@@ -126,8 +127,8 @@ const STATUTS: Record<string, { libelle: string; classe: string }> = {
                 <th>Prise UbiFleet</th><th class="num">Litres</th><th class="num">Montant</th><th>Chauffeur</th>
                 <th>Transaction Total</th><th class="num">Litres</th><th class="num">Montant</th><th>Station Total</th><th>Chauffeur Total</th>
                 <th class="num">Écart vol.</th><th class="num">Écart mont.</th><th></th></tr></thead>
-              <tbody>
-                @for (l of lignesVue(); track $index) {
+              <tbody [style.--debut-numero]="(pageCourLignes() - 1) * tailleLignes">
+                @for (l of vueLignes(); track $index) {
                   <tr>
                     <td class="nowrap fort">{{ l.immatriculation }}</td>
                     <td><span class="badge" [class]="statut(l.statut).classe">{{ statut(l.statut).libelle }}</span>
@@ -145,7 +146,8 @@ const STATUTS: Record<string, { libelle: string; classe: string }> = {
                   </tr>
                 }
               </tbody>
-            </table></div>
+            </table>
+        <ubi-pagination [total]="lignesVue().length" [page]="pageCourLignes()" [taille]="tailleLignes" (pageChange)="pageLignes.set($event)" /></div>
           }
         }
       }
@@ -153,6 +155,12 @@ const STATUTS: Record<string, { libelle: string; classe: string }> = {
   `,
 })
 export class RapprochementTotalComponent {
+  // Pagination : Lignes
+  readonly tailleLignes = 25;
+  pageLignes = signal(1);
+  pageCourLignes = computed(() => Math.min(this.pageLignes(), Math.max(1, Math.ceil(this.lignesVue().length / this.tailleLignes))));
+  vueLignes = computed(() => paginer<any>(this.lignesVue(), this.pageCourLignes(), this.tailleLignes));
+
   agences = input<Agence[]>([]);
   private api = inject(CarburantApiService);
 

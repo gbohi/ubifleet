@@ -151,7 +151,7 @@
                 <th>Actions</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody [style.--debut-numero]="(store.pagination().page - 1) * store.pagination().pageSize">
               @if (store.interventions().length === 0) {
                 <tr>
                   <td colspan="8" class="td-empty">
@@ -333,7 +333,7 @@
   }
 
   @if (pneuEdite() !== undefined) {
-    <div class="modal-backdrop" (click)="pneuEdite.set(undefined)">
+    <div class="modal-backdrop">
       <div class="modal-container pneu-modal" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <div class="modal-title">{{ pneuEdite() ? 'Modifier le pneu' : 'Ajouter un pneu' }}</div>
@@ -382,7 +382,7 @@
   }
 
   @if (pneuASupprimer(); as p) {
-    <div class="modal-backdrop" (click)="pneuASupprimer.set(null)">
+    <div class="modal-backdrop">
       <div class="modal-container" style="max-width:420px" (click)="$event.stopPropagation()">
         <div class="modal-header"><div class="modal-title">Supprimer ce pneu ?</div></div>
         <p>{{ p.vehicule_immat }} — {{ p.position_display }} ({{ p.marque || 'sans marque' }}).</p>

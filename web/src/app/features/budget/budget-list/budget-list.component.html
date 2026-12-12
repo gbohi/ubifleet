@@ -333,7 +333,7 @@
                   <th>Actions</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody [style.--debut-numero]="(store.pagination().page - 1) * store.pagination().pageSize">
                 @if (store.depenses().length === 0) {
                   <tr>
                     <td colspan="9" class="td-empty">
@@ -488,7 +488,7 @@
 
 <!-- MODAL Budget annuel -->
 @if (showBudgetModal()) {
-  <div class="modal-backdrop" (click)="closeBudgetModal()">
+  <div class="modal-backdrop">
     <div class="modal-container modal-lg" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title">
@@ -563,7 +563,7 @@
 
 <!-- MODAL Dépense -->
 @if (showDepenseModal()) {
-  <div class="modal-backdrop" (click)="closeDepenseModal()">
+  <div class="modal-backdrop">
     <div class="modal-container modal-lg" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title">
@@ -668,7 +668,7 @@
 
 <!-- MODAL Confirmation suppression dépense -->
 @if (deleteDepenseId()) {
-  <div class="modal-backdrop" (click)="cancelDeleteDepense()">
+  <div class="modal-backdrop">
     <div class="modal-container modal-sm" (click)="$event.stopPropagation()">
       <div class="modal-header"><div class="modal-title">Supprimer la dépense</div></div>
       <p style="font-size:14px;color:var(--gray-600);margin-bottom:24px">
@@ -686,7 +686,7 @@
 
 <!-- MODAL Facture dépense -->
 @if (factureDepense(); as d) {
-  <div class="modal-backdrop" (click)="fermerFacture()">
+  <div class="modal-backdrop">
     <div class="modal-container modal-lg facture-modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title"><i class="fas fa-file-invoice"></i> Reçu de dépense</div>

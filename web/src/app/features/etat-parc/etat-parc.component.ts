@@ -7,6 +7,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { VehiculeApiService } from '../../core/services/api.service';
+import { PaginationComponent, paginer } from '../../shared/pagination/pagination.component';
 
 interface VehiculeEtat {
   id: string;
@@ -41,7 +42,7 @@ interface Kpis {
 @Component({
   selector: 'ubi-etat-parc',
   standalone: true,
-  imports: [RouterLink, DatePipe, DecimalPipe],
+  imports: [RouterLink, DatePipe, DecimalPipe, PaginationComponent],
   templateUrl: './etat-parc.component.html',
   styleUrls: ['./etat-parc.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -82,6 +83,12 @@ export class EtatParcComponent implements OnInit {
       .filter(v => !!v).length);
 
   private static readonly DOCS = ['assurance', 'ct', 'carte_transport', 'vignette'] as const;
+
+  // Pagination (25 véhicules par page) ; revient à la 1re page si les filtres réduisent la liste
+  readonly taillePage = 25;
+  page = signal(1);
+  pageCourante = computed(() => Math.min(this.page(), Math.max(1, Math.ceil(this.vehiculesFiltres().length / this.taillePage))));
+  vehiculesPage = computed(() => paginer<any>(this.vehiculesFiltres(), this.pageCourante(), this.taillePage));
 
   vehiculesFiltres = computed(() => {
     let list = this.vehicules();
@@ -153,6 +160,7 @@ export class EtatParcComponent implements OnInit {
     if (field === 'type')   this.filterType.set(val);
     if (field === 'statut') this.filterStatut.set(val);
     if (field === 'alerte') this.filterAlerte.set(val);
+    this.page.set(1);
   }
 
   /** Clic sur un indicateur : filtre le tableau (un second clic l'enlève). */
@@ -160,6 +168,7 @@ export class EtatParcComponent implements OnInit {
     const actif = this.filterStatut() === statut && this.filterAlerte() === alerte;
     this.filterStatut.set(actif ? '' : statut);
     this.filterAlerte.set(actif ? '' : alerte);
+    this.page.set(1);
   }
   kpiActif(statut: string, alerte: string): boolean {
     return (statut || alerte) !== '' && this.filterStatut() === statut && this.filterAlerte() === alerte;
@@ -169,6 +178,7 @@ export class EtatParcComponent implements OnInit {
     this.filterTexte.set(''); this.filterAgence.set('');
     this.filterType.set(''); this.filterStatut.set('');
     this.filterAlerte.set('');
+    this.page.set(1);
   }
 
   formatAge(mois: number | null): string {

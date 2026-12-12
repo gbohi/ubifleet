@@ -48,7 +48,7 @@
                 <div class="p-used-in"><span class="p-chip">Utilisé dans : Carburant (saisie des prises de carburant)</span><span class="p-chip">Rapprochements</span></div>
               </div>
               <div class="p-actions">
-                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value); pageListe.set(1)" />
                 <button class="btn btn-outline btn-sm" (click)="exportStations()"><i class="fas fa-file-csv"></i> Exporter</button>
                 @if (ecritureReferentiels()) {
                   <button class="btn btn-green btn-sm" (click)="ouvrirStation(null)"><i class="fas fa-plus"></i> Nouvelle station</button>
@@ -58,8 +58,8 @@
             <div class="p-table-wrap">
               <table class="p-table">
                 <thead><tr><th>Station</th><th class="p-hide-m">Ville</th><th>Agence</th><th class="num">Prises</th><th class="p-col-toggle">Active</th><th class="p-col-actions"></th></tr></thead>
-                <tbody>
-                  @for (x of filtrer(stations(), 'nom', 'ville', 'agence_nom'); track x.id) {
+                <tbody [style.--debut-numero]="(pageDe(filtrer(stations(), 'nom', 'ville', 'agence_nom').length) - 1) * taillePage">
+                  @for (x of paginerListe(filtrer(stations(), 'nom', 'ville', 'agence_nom')); track x.id) {
                     <tr [class.inactif]="!x.is_active">
                       <td><strong>{{ x.nom }}</strong> @if (x.est_partenaire) { <span class="p-chip">Partenaire</span> }</td>
                       <td class="p-hide-m">{{ x.ville || '—' }}</td>
@@ -78,6 +78,7 @@
                   }
                 </tbody>
               </table>
+                <ubi-pagination [total]="filtrer(stations(), 'nom', 'ville', 'agence_nom').length" [page]="pageDe(filtrer(stations(), 'nom', 'ville', 'agence_nom').length)" [taille]="taillePage" (pageChange)="pageListe.set($event)" />
             </div>
           </section>
         }
@@ -92,7 +93,7 @@
                 <div class="p-used-in"><span class="p-chip">Utilisé dans : Relevés km</span><span class="p-chip">Fiche véhicule</span><span class="p-chip">Prises de carburant</span><span class="p-chip">Suivi tournées</span></div>
               </div>
               <div class="p-actions">
-                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value); pageListe.set(1)" />
                 @if (ecritureReferentiels()) {
                   <button class="btn btn-green btn-sm" (click)="ouvrirTypeMvt(null)"><i class="fas fa-plus"></i> Nouveau type</button>
                 }
@@ -101,8 +102,8 @@
             <div class="p-table-wrap">
               <table class="p-table">
                 <thead><tr><th class="num p-hide-m">Ordre</th><th>Libellé</th><th class="p-hide-m">Code</th><th class="p-col-toggle">Relevés</th><th class="p-col-toggle">Prises</th><th class="num p-hide-m">Saisies</th><th class="p-col-toggle">Actif</th><th class="p-col-actions"></th></tr></thead>
-                <tbody>
-                  @for (x of filtrer(typesMouvement(), 'libelle', 'code'); track x.id) {
+                <tbody [style.--debut-numero]="(pageDe(filtrer(typesMouvement(), 'libelle', 'code').length) - 1) * taillePage">
+                  @for (x of paginerListe(filtrer(typesMouvement(), 'libelle', 'code')); track x.id) {
                     <tr [class.inactif]="!x.actif">
                       <td class="num muted p-hide-m">{{ x.ordre }}</td>
                       <td><span class="pastille-libelle"><span class="p-dot" [class]="'couleur-' + x.couleur"></span>{{ x.libelle }}</span></td>
@@ -125,6 +126,7 @@
                   }
                 </tbody>
               </table>
+                <ubi-pagination [total]="filtrer(typesMouvement(), 'libelle', 'code').length" [page]="pageDe(filtrer(typesMouvement(), 'libelle', 'code').length)" [taille]="taillePage" (pageChange)="pageListe.set($event)" />
             </div>
           </section>
         }
@@ -151,7 +153,7 @@
               <div class="md-liste">
                 <div class="md-recherche">
                   <input class="p-search" placeholder="Rechercher une marque…" [value]="recherche()"
-                         (input)="recherche.set($any($event.target).value)" />
+                         (input)="recherche.set($any($event.target).value); pageListe.set(1)" />
                 </div>
                 @for (m of filtrer(marques(), 'libelle'); track m.id) {
                   <button type="button" class="md-item" [class.on]="marqueSelectionnee()?.id === m.id"
@@ -219,7 +221,7 @@
                 <div class="p-used-in"><span class="p-chip">Utilisé dans : Véhicules</span><span class="p-chip">État du parc</span><span class="p-chip">Tableau de bord</span></div>
               </div>
               <div class="p-actions">
-                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value); pageListe.set(1)" />
                 <button class="btn btn-outline btn-sm" (click)="exportStatuts()"><i class="fas fa-file-csv"></i> Exporter</button>
                 @if (ecritureReferentiels()) {
                   <button class="btn btn-green btn-sm" (click)="ouvrirNouveauStatutVehicule()"><i class="fas fa-plus"></i> Nouveau statut</button>
@@ -229,8 +231,8 @@
             <div class="p-table-wrap">
               <table class="p-table">
                 <thead><tr><th>Libellé</th><th class="p-hide-m">Code</th><th class="num">Véhicules</th><th class="p-col-toggle">Actif</th><th class="p-col-actions"></th></tr></thead>
-                <tbody>
-                  @for (x of filtrer(statutsVehicule(), 'libelle', 'code'); track x.id) {
+                <tbody [style.--debut-numero]="(pageDe(filtrer(statutsVehicule(), 'libelle', 'code').length) - 1) * taillePage">
+                  @for (x of paginerListe(filtrer(statutsVehicule(), 'libelle', 'code')); track x.id) {
                     <tr [class.inactif]="!x.actif">
                       <td><span class="pastille-libelle"><span class="p-dot" [class]="'couleur-' + x.couleur"></span>{{ x.libelle }}</span></td>
                       <td class="muted p-hide-m">{{ x.code }}</td>
@@ -248,6 +250,7 @@
                   }
                 </tbody>
               </table>
+                <ubi-pagination [total]="filtrer(statutsVehicule(), 'libelle', 'code').length" [page]="pageDe(filtrer(statutsVehicule(), 'libelle', 'code').length)" [taille]="taillePage" (pageChange)="pageListe.set($event)" />
             </div>
           </section>
         }
@@ -295,7 +298,7 @@
                 <div class="p-used-in"><span class="p-chip">Utilisé dans : Véhicules</span><span class="p-chip">Rapports</span></div>
               </div>
               <div class="p-actions">
-                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value); pageListe.set(1)" />
                 <button class="btn btn-outline btn-sm" (click)="exportAffectations()"><i class="fas fa-file-csv"></i> Exporter</button>
                 @if (ecritureReferentiels()) {
                   <button class="btn btn-green btn-sm" (click)="ouvrirNouvelleAffectation()"><i class="fas fa-plus"></i> Nouvelle affectation</button>
@@ -305,8 +308,8 @@
             <div class="p-table-wrap">
               <table class="p-table">
                 <thead><tr><th>Libellé</th><th class="p-hide-m">Code</th><th class="num">Véhicules</th><th class="p-col-toggle">Actif</th><th class="p-col-actions"></th></tr></thead>
-                <tbody>
-                  @for (x of filtrer(affectations(), 'libelle', 'code'); track x.id) {
+                <tbody [style.--debut-numero]="(pageDe(filtrer(affectations(), 'libelle', 'code').length) - 1) * taillePage">
+                  @for (x of paginerListe(filtrer(affectations(), 'libelle', 'code')); track x.id) {
                     <tr [class.inactif]="!x.actif">
                       <td>{{ x.libelle }}</td>
                       <td class="muted p-hide-m">{{ x.code }}</td>
@@ -324,6 +327,7 @@
                   }
                 </tbody>
               </table>
+                <ubi-pagination [total]="filtrer(affectations(), 'libelle', 'code').length" [page]="pageDe(filtrer(affectations(), 'libelle', 'code').length)" [taille]="taillePage" (pageChange)="pageListe.set($event)" />
             </div>
           </section>
         }
@@ -338,7 +342,7 @@
                 <div class="p-used-in"><span class="p-chip">Utilisé dans : Véhicules</span><span class="p-chip">État du parc</span><span class="p-chip">Alertes</span></div>
               </div>
               <div class="p-actions">
-                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value); pageListe.set(1)" />
                 <button class="btn btn-outline btn-sm" (click)="exportTypesDoc()"><i class="fas fa-file-csv"></i> Exporter</button>
                 @if (ecritureReferentiels()) {
                   <button class="btn btn-green btn-sm" (click)="ouvrirNouveauTypeDoc()"><i class="fas fa-plus"></i> Nouveau type</button>
@@ -349,8 +353,8 @@
             <div class="p-table-wrap">
               <table class="p-table">
                 <thead><tr><th class="num p-hide-m">Ordre</th><th>Libellé</th><th class="p-hide-m">Code</th><th class="num">Documents</th><th class="p-col-toggle">Actif</th><th class="p-col-actions"></th></tr></thead>
-                <tbody>
-                  @for (x of filtrer(typesDoc(), 'libelle', 'code'); track x.id) {
+                <tbody [style.--debut-numero]="(pageDe(filtrer(typesDoc(), 'libelle', 'code').length) - 1) * taillePage">
+                  @for (x of paginerListe(filtrer(typesDoc(), 'libelle', 'code')); track x.id) {
                     <tr [class.inactif]="!x.actif">
                       <td class="num muted p-hide-m">{{ x.ordre }}</td>
                       <td>{{ x.libelle }}
@@ -373,6 +377,7 @@
                   }
                 </tbody>
               </table>
+                <ubi-pagination [total]="filtrer(typesDoc(), 'libelle', 'code').length" [page]="pageDe(filtrer(typesDoc(), 'libelle', 'code').length)" [taille]="taillePage" (pageChange)="pageListe.set($event)" />
             </div>
           </section>
         }
@@ -387,7 +392,7 @@
                 <div class="p-used-in"><span class="p-chip">Utilisé dans : toute l'application</span></div>
               </div>
               <div class="p-actions">
-                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value); pageListe.set(1)" />
                 <button class="btn btn-outline btn-sm" (click)="exportAgences()"><i class="fas fa-file-csv"></i> Exporter</button>
                 @if (ecritureReferentiels()) {
                   <button class="btn btn-green btn-sm" (click)="ouvrirNouvelleAgence()"><i class="fas fa-plus"></i> Nouvelle agence</button>
@@ -397,8 +402,8 @@
             <div class="p-table-wrap">
               <table class="p-table">
                 <thead><tr><th>Agence</th><th class="p-hide-m">Ville</th><th class="p-hide-m">Responsable</th><th class="p-hide-m">N° client Total</th><th class="num">Véhicules</th><th class="p-col-toggle">Active</th><th class="p-col-actions"></th></tr></thead>
-                <tbody>
-                  @for (x of filtrer(agences(), 'nom', 'code', 'ville'); track x.id) {
+                <tbody [style.--debut-numero]="(pageDe(filtrer(agences(), 'nom', 'code', 'ville').length) - 1) * taillePage">
+                  @for (x of paginerListe(filtrer(agences(), 'nom', 'code', 'ville')); track x.id) {
                     <tr [class.inactif]="!x.is_active">
                       <td><strong>{{ x.nom }}</strong> <span class="muted">{{ x.code }}</span></td>
                       <td class="p-hide-m">{{ x.ville }}</td>
@@ -421,6 +426,7 @@
                   }
                 </tbody>
               </table>
+                <ubi-pagination [total]="filtrer(agences(), 'nom', 'code', 'ville').length" [page]="pageDe(filtrer(agences(), 'nom', 'code', 'ville').length)" [taille]="taillePage" (pageChange)="pageListe.set($event)" />
             </div>
           </section>
         }
@@ -435,7 +441,7 @@
                 <div class="p-used-in"><span class="p-chip">Utilisé dans : Carburant</span><span class="p-chip">Relevés km</span></div>
               </div>
               <div class="p-actions">
-                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value); pageListe.set(1)" />
                 @if (agences().length > 1) {
                   <select class="p-search filtre-agence" [value]="tourneeFiltreAgence()"
                           (change)="tourneeFiltreAgence.set($any($event.target).value)" aria-label="Agence">
@@ -456,8 +462,8 @@
               <div class="p-table-wrap">
                 <table class="p-table">
                   <thead><tr><th>Code</th><th>Libellé</th><th class="p-hide-m">Agence</th><th class="num">Dotation</th><th class="num p-hide-m">Km théorique</th><th class="p-col-toggle">Active</th><th class="p-col-actions"></th></tr></thead>
-                  <tbody>
-                    @for (x of filtrer(tourneesFiltrees(), 'code', 'libelle', 'agence_nom'); track x.id) {
+                  <tbody [style.--debut-numero]="(pageDe(filtrer(tourneesFiltrees(), 'code', 'libelle', 'agence_nom').length) - 1) * taillePage">
+                    @for (x of paginerListe(filtrer(tourneesFiltrees(), 'code', 'libelle', 'agence_nom')); track x.id) {
                       <tr [class.inactif]="!x.actif">
                         <td><strong class="mono">{{ x.code }}</strong></td>
                         <td>{{ x.libelle }}</td>
@@ -485,6 +491,7 @@
                     }
                   </tbody>
                 </table>
+                <ubi-pagination [total]="filtrer(tourneesFiltrees(), 'code', 'libelle', 'agence_nom').length" [page]="pageDe(filtrer(tourneesFiltrees(), 'code', 'libelle', 'agence_nom').length)" [taille]="taillePage" (pageChange)="pageListe.set($event)" />
               </div>
             }
           </section>
@@ -500,7 +507,7 @@
                 <div class="p-used-in"><span class="p-chip">Utilisé dans : Entretiens & réparations</span></div>
               </div>
               <div class="p-actions">
-                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value); pageListe.set(1)" />
                 <button class="btn btn-outline btn-sm" (click)="exportTypes()"><i class="fas fa-file-csv"></i> Exporter</button>
                 @if (ecritureReferentiels()) {
                   <button class="btn btn-green btn-sm" (click)="ouvrirNouveauType()"><i class="fas fa-plus"></i> Nouveau type</button>
@@ -510,8 +517,8 @@
             <div class="p-table-wrap">
               <table class="p-table">
                 <thead><tr><th>Type</th><th class="p-hide-m">Catégorie</th><th class="num p-hide-m">Périodicité</th><th class="num">Interventions</th><th class="p-col-toggle">Actif</th><th class="p-col-actions"></th></tr></thead>
-                <tbody>
-                  @for (x of filtrer(types(), 'nom', 'categorie_display'); track x.id) {
+                <tbody [style.--debut-numero]="(pageDe(filtrer(types(), 'nom', 'categorie_display').length) - 1) * taillePage">
+                  @for (x of paginerListe(filtrer(types(), 'nom', 'categorie_display')); track x.id) {
                     <tr [class.inactif]="!x.is_active">
                       <td>{{ x.nom }}</td>
                       <td class="p-hide-m">{{ x.categorie_display ?? x.categorie }}</td>
@@ -535,6 +542,7 @@
                   }
                 </tbody>
               </table>
+                <ubi-pagination [total]="filtrer(types(), 'nom', 'categorie_display').length" [page]="pageDe(filtrer(types(), 'nom', 'categorie_display').length)" [taille]="taillePage" (pageChange)="pageListe.set($event)" />
             </div>
           </section>
         }
@@ -549,7 +557,7 @@
                 <div class="p-used-in"><span class="p-chip">Utilisé dans : Entretiens & réparations</span><span class="p-chip">Rapports</span></div>
               </div>
               <div class="p-actions">
-                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value); pageListe.set(1)" />
                 <button class="btn btn-outline btn-sm" (click)="exportPrestataires()"><i class="fas fa-file-csv"></i> Exporter</button>
                 @if (ecritureReferentiels()) {
                   <button class="btn btn-green btn-sm" (click)="ouvrirNouveauPrestataire()"><i class="fas fa-plus"></i> Nouveau prestataire</button>
@@ -559,8 +567,8 @@
             <div class="p-table-wrap">
               <table class="p-table">
                 <thead><tr><th>Prestataire</th><th class="p-hide-m">Spécialité</th><th class="p-hide-m">Ville</th><th class="p-hide-m">Téléphone</th><th class="num">Interventions</th><th class="p-col-toggle">Actif</th><th class="p-col-actions"></th></tr></thead>
-                <tbody>
-                  @for (x of filtrer(prestataires(), 'nom', 'specialite', 'ville'); track x.id) {
+                <tbody [style.--debut-numero]="(pageDe(filtrer(prestataires(), 'nom', 'specialite', 'ville').length) - 1) * taillePage">
+                  @for (x of paginerListe(filtrer(prestataires(), 'nom', 'specialite', 'ville')); track x.id) {
                     <tr [class.inactif]="!$any(x).is_active">
                       <td><strong>{{ x.nom }}</strong></td>
                       <td class="p-hide-m">{{ x.specialite || '—' }}</td>
@@ -580,6 +588,7 @@
                   }
                 </tbody>
               </table>
+                <ubi-pagination [total]="filtrer(prestataires(), 'nom', 'specialite', 'ville').length" [page]="pageDe(filtrer(prestataires(), 'nom', 'specialite', 'ville').length)" [taille]="taillePage" (pageChange)="pageListe.set($event)" />
             </div>
           </section>
         }
@@ -594,7 +603,7 @@
                 <div class="p-used-in"><span class="p-chip">Utilisé dans : Sinistres & assurances</span></div>
               </div>
               <div class="p-actions">
-                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value)" />
+                <input class="p-search" placeholder="Rechercher…" [value]="recherche()" (input)="recherche.set($any($event.target).value); pageListe.set(1)" />
                 <button class="btn btn-outline btn-sm" (click)="exportAssureurs()"><i class="fas fa-file-csv"></i> Exporter</button>
                 @if (ecritureReferentiels()) {
                   <button class="btn btn-green btn-sm" (click)="ouvrirNouvelAssureur()"><i class="fas fa-plus"></i> Nouvel assureur</button>
@@ -604,8 +613,8 @@
             <div class="p-table-wrap">
               <table class="p-table">
                 <thead><tr><th>Compagnie</th><th class="p-hide-m">Téléphone</th><th class="p-hide-m">Contact sinistres</th><th class="num">Contrats</th><th class="p-col-toggle">Actif</th><th class="p-col-actions"></th></tr></thead>
-                <tbody>
-                  @for (x of filtrer(assureurs(), 'nom', 'contact_sinistre'); track x.id) {
+                <tbody [style.--debut-numero]="(pageDe(filtrer(assureurs(), 'nom', 'contact_sinistre').length) - 1) * taillePage">
+                  @for (x of paginerListe(filtrer(assureurs(), 'nom', 'contact_sinistre')); track x.id) {
                     <tr [class.inactif]="!x.is_active">
                       <td><strong>{{ x.nom }}</strong>@if (x.email) { <div class="muted petit">{{ x.email }}</div> }</td>
                       <td class="p-hide-m">{{ x.telephone || '—' }}</td>
@@ -624,6 +633,7 @@
                   }
                 </tbody>
               </table>
+                <ubi-pagination [total]="filtrer(assureurs(), 'nom', 'contact_sinistre').length" [page]="pageDe(filtrer(assureurs(), 'nom', 'contact_sinistre').length)" [taille]="taillePage" (pageChange)="pageListe.set($event)" />
             </div>
           </section>
         }
@@ -716,7 +726,7 @@
 
 <!-- Popup suppression tournée -->
 @if (deleteTourneeConfirm(); as t) {
-  <div class="modal-backdrop modal-top" (click)="annulerSuppressionTournee()">
+  <div class="modal-backdrop modal-top">
     <div class="modal-container modal-sm" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title">
@@ -1393,7 +1403,7 @@
 
 <!-- ══ Fenêtre : Station ══ -->
 @if (stationEditee() !== undefined) {
-  <div class="modal-backdrop" (click)="stationEditee.set(undefined)">
+  <div class="modal-backdrop">
     <div class="modal-container" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title"><i class="fas fa-charging-station" style="color:var(--green-dark);margin-right:8px"></i>
@@ -1430,7 +1440,7 @@
 
 <!-- ══ Fenêtre : Type de mouvement ══ -->
 @if (typeMvtEdite() !== undefined) {
-  <div class="modal-backdrop" (click)="typeMvtEdite.set(undefined)">
+  <div class="modal-backdrop">
     <div class="modal-container" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title"><i class="fas fa-exchange-alt" style="color:var(--green-dark);margin-right:8px"></i>
@@ -1476,7 +1486,7 @@
 
 <!-- ══ Fenêtre : Dotation d'une tournée (historique + demande) ══ -->
 @if (tourneeDotation(); as t) {
-  <div class="modal-backdrop" (click)="tourneeDotation.set(null)">
+  <div class="modal-backdrop">
     <div class="modal-container modal-dotation" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title"><i class="fas fa-gas-pump" style="color:var(--green-dark);margin-right:8px"></i>

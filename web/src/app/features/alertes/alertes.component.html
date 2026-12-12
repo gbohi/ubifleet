@@ -206,7 +206,7 @@
 
 <!-- ── Modale traitement ── -->
 @if (alerteEnTraitement()) {
-  <div class="modal-backdrop" (click)="fermerTraitement()">
+  <div class="modal-backdrop">
     <div class="modal-container" style="max-width:520px" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title"><i class="fas fa-check-circle"></i> Traiter l'alerte</div>

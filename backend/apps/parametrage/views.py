@@ -164,6 +164,7 @@ from rest_framework import serializers as drf_serializers
 
 
 class TourneeSerializer(drf_serializers.ModelSerializer):
+    """Code unique par agence (le même code peut exister dans une autre agence)."""
     agence_nom  = drf_serializers.CharField(source='agence.nom',  read_only=True)
     agence_code = drf_serializers.CharField(source='agence.code', read_only=True)
     # Nouvelle dotation demandée, en attente de validation (None sinon)
@@ -173,6 +174,21 @@ class TourneeSerializer(drf_serializers.ModelSerializer):
         model  = Tournee
         fields = ['id', 'code', 'libelle', 'agence', 'agence_nom', 'agence_code',
                   'dotation', 'dotation_en_attente', 'km_theorique', 'actif']
+        validators = []   # unicité (agence, code) contrôlée dans validate, message en français
+
+    def validate(self, attrs):
+        code = (attrs.get('code', getattr(self.instance, 'code', '')) or '').strip()
+        agence = attrs.get('agence', getattr(self.instance, 'agence', None))
+        if 'code' in attrs:
+            attrs['code'] = code
+        if code and agence is not None:
+            qs = Tournee.objects.filter(agence=agence, code__iexact=code)
+            if self.instance is not None:
+                qs = qs.exclude(pk=self.instance.pk)
+            if qs.exists():
+                raise drf_serializers.ValidationError(
+                    {'code': f"La tournée « {code} » existe déjà pour l'agence {agence.nom}."})
+        return attrs
 
     def validate_dotation(self, value):
         # Fixée à la création ; ensuite, uniquement par demande validée
@@ -387,11 +403,11 @@ class TourneeViewSet(ReferentielPermissionMixin, viewsets.ModelViewSet):
                 'actif':        en_booleen(cell(i_actif)),
             }
 
-            existante = Tournee.objects.filter(code=code[:20]).first()
-            if existante and not voit_toutes_agences(request.user) \
-                    and existante.agence_id != request.user.agence_id:
-                erreurs.append(f'Ligne {num} : la tournée « {code} » appartient à une autre agence.')
+            # Une tournée est identifiée par son code DANS son agence
+            if not voit_toutes_agences(request.user) and agence.pk != request.user.agence_id:
+                erreurs.append(f'Ligne {num} : agence « {ag} » : import réservé à votre agence.')
                 continue
+            existante = Tournee.objects.filter(agence=agence, code__iexact=code[:20]).first()
 
             if existante and existante.dotation != valeurs['dotation']:
                 erreurs.append(
@@ -400,9 +416,13 @@ class TourneeViewSet(ReferentielPermissionMixin, viewsets.ModelViewSet):
                 valeurs['dotation'] = existante.dotation
 
             try:
-                obj, cree = Tournee.objects.update_or_create(
-                    code=code[:20], defaults=valeurs
-                )
+                if existante:
+                    for k, v in valeurs.items():
+                        setattr(existante, k, v)
+                    existante.save()
+                    obj, cree = existante, False
+                else:
+                    obj, cree = Tournee.objects.create(code=code[:20], **valeurs), True
                 if cree:
                     crees += 1
                     ChangementDotation.objects.create(

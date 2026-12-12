@@ -8,10 +8,11 @@ import { Agence } from '../../../core/models';
 import { InfoOngletComponent } from '../../../shared/info-onglet/info-onglet.component';
 import { FiltresAnalyse, FiltresAnalyseComponent, exporterCsv } from './filtres-analyse.component';
 
+import { PaginationComponent, paginer } from '../../../shared/pagination/pagination.component';
 @Component({
   selector: 'ubi-consommation-facturee',
   standalone: true,
-  imports: [DecimalPipe, FiltresAnalyseComponent, InfoOngletComponent],
+  imports: [PaginationComponent, DecimalPipe, FiltresAnalyseComponent, InfoOngletComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./analyses.scss'],
   template: `
@@ -55,8 +56,8 @@ import { FiltresAnalyse, FiltresAnalyseComponent, exporterCsv } from './filtres-
             <th class="num triable" (click)="trier('ecart_reference_pct')">Écart / référence</th>
             <th class="num triable" (click)="trier('ecart_declaree_pct')">Écart / déclarée</th>
           </tr></thead>
-          <tbody>
-            @for (l of triees(); track l.vehicule_id) {
+          <tbody [style.--debut-numero]="(pageCourLignes() - 1) * tailleLignes">
+            @for (l of vueLignes(); track l.vehicule_id) {
               <tr>
                 <td class="nowrap"><span class="fort">{{ l.immatriculation }}</span>
                   @if (!l.carte) { <span class="muted petit" title="Carte carburant non renseignée : transactions rattachées par la plaque"> · plaque</span> }
@@ -77,6 +78,7 @@ import { FiltresAnalyse, FiltresAnalyseComponent, exporterCsv } from './filtres-
             }
           </tbody>
         </table>
+        <ubi-pagination [total]="triees().length" [page]="pageCourLignes()" [taille]="tailleLignes" (pageChange)="pageLignes.set($event)" />
       </div>
       <p class="an-note">En rouge : plus de 10 % au-dessus de la référence, ou facturé nettement supérieur au déclaré
         (carburant acheté sans être déclaré, ou kilométrage sous-déclaré).</p>
@@ -106,6 +108,12 @@ import { FiltresAnalyse, FiltresAnalyseComponent, exporterCsv } from './filtres-
   `],
 })
 export class ConsommationFactureeComponent {
+  // Pagination : Lignes
+  readonly tailleLignes = 25;
+  pageLignes = signal(1);
+  pageCourLignes = computed(() => Math.min(this.pageLignes(), Math.max(1, Math.ceil(this.triees().length / this.tailleLignes))));
+  vueLignes = computed(() => paginer<any>(this.triees(), this.pageCourLignes(), this.tailleLignes));
+
   agences = input<Agence[]>([]);
   titre = input('Consommation facturée (Total)');
   moisPrecedents = input(2);

@@ -23,15 +23,28 @@ interface Droits { cloturer: boolean; rouvrir: boolean; annuler: boolean; }
 const aujourdhui = () => new Date().toISOString().split('T')[0];
 const debutDuMois = () => aujourdhui().substring(0, 8) + '01';
 
+import { PaginationComponent, paginer } from '../../../shared/pagination/pagination.component';
 @Component({
   selector: 'ubi-suivi-tournees',
   standalone: true,
-  imports: [DatePipe, DecimalPipe, RouterLink, SelectRechercheComponent, InfoOngletComponent],
+  imports: [PaginationComponent, DatePipe, DecimalPipe, RouterLink, SelectRechercheComponent, InfoOngletComponent],
   templateUrl: './suivi-tournees.component.html',
   styleUrls: ['./suivi-tournees.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SuiviTourneesComponent implements OnInit {
+  // Pagination : Hors
+  readonly tailleHors = 25;
+  pageHors = signal(1);
+  pageCourHors = computed(() => Math.min(this.pageHors(), Math.max(1, Math.ceil(this.horsLignes().length / this.tailleHors))));
+  vueHors = computed(() => paginer<any>(this.horsLignes(), this.pageCourHors(), this.tailleHors));
+
+  // Pagination : Tournees
+  readonly tailleTournees = 25;
+  pageTournees = signal(1);
+  pageCourTournees = computed(() => Math.min(this.pageTournees(), Math.max(1, Math.ceil(this.lignes().length / this.tailleTournees))));
+  vueTournees = computed(() => paginer<any>(this.lignes(), this.pageCourTournees(), this.tailleTournees));
+
   agences = input<Agence[]>([]);
 
   private api = inject(CarburantApiService);

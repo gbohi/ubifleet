@@ -110,8 +110,8 @@
               <th class="num">Écart dotation (L)</th><th class="num">Écart conso</th><th>Commentaire</th><th></th>
             </tr>
           </thead>
-          <tbody>
-            @for (l of lignes(); track l.id) {
+          <tbody [style.--debut-numero]="(pageCourTournees() - 1) * tailleTournees">
+            @for (l of vueTournees(); track l.id) {
               <tr [class.st-en-cours]="l.statut === 'en_cours'" [class.st-annulee]="l.statut === 'annulee'">
                 <td><button class="st-deplier" [title]="ouvertes().has(l.id) ? 'Masquer les prises' : 'Voir les prises'" (click)="basculer(l.id)">
                   <i class="fas" [class.fa-chevron-down]="ouvertes().has(l.id)" [class.fa-chevron-right]="!ouvertes().has(l.id)"></i></button></td>
@@ -173,6 +173,7 @@
                         }
                       </tbody>
                     </table>
+        <ubi-pagination [total]="lignes().length" [page]="pageCourTournees()" [taille]="tailleTournees" (pageChange)="pageTournees.set($event)" />
                   </td>
                 </tr>
               }
@@ -207,8 +208,8 @@
               <th class="num">Conso de référence</th><th class="num">Litres estimés</th><th class="num">Écart (L)</th><th>Notes</th><th></th>
             </tr>
           </thead>
-          <tbody>
-            @for (l of horsLignes(); track l.id) {
+          <tbody [style.--debut-numero]="(pageCourHors() - 1) * tailleHors">
+            @for (l of vueHors(); track l.id) {
               <tr>
                 <td class="nowrap">{{ l.date | date:'dd/MM/yyyy' }} <span class="muted">{{ (l.heure ?? '').substring(0, 5) }}</span></td>
                 <td class="nowrap fort">{{ l.immatriculation }}</td>
@@ -238,6 +239,7 @@
             </tr>
           </tfoot>
         </table>
+        <ubi-pagination [total]="horsLignes().length" [page]="pageCourHors()" [taille]="tailleHors" (pageChange)="pageHors.set($event)" />
       </div>
       <p class="st-note">Litres estimés = km parcourus depuis la prise précédente × consommation théorique de référence du véhicule (fiche véhicule ; à défaut, moyenne observée) ÷ 100.</p>
     }
@@ -246,7 +248,7 @@
 
 <!-- Clôture -->
 @if (aCloturer(); as l) {
-  <div class="modal-backdrop" (click)="aCloturer.set(null)">
+  <div class="modal-backdrop">
     <div class="modal-container st-modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title"><i class="fas fa-flag-checkered"></i> Clôturer la tournée {{ l.tournee_code }}</div>
@@ -289,7 +291,7 @@
 
 <!-- Annulation -->
 @if (aAnnuler(); as l) {
-  <div class="modal-backdrop" (click)="aAnnuler.set(null)">
+  <div class="modal-backdrop">
     <div class="modal-container st-modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="modal-title"><i class="fas fa-ban"></i> Annuler la tournée {{ l.tournee_code }}</div>

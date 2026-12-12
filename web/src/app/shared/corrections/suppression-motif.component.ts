@@ -9,7 +9,7 @@ import { Component, ChangeDetectionStrategy, input, output, signal } from '@angu
   selector: 'ubi-suppression-motif',
   standalone: true,
   template: `
-    <div class="modal-backdrop" (click)="annuler.emit()">
+    <div class="modal-backdrop">
       <div class="modal-container sm-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true">
         <div class="modal-header">
           <div class="modal-title"><i class="fas fa-trash" style="color:var(--danger);margin-right:8px"></i>{{ titre() }}</div>

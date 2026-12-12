@@ -158,8 +158,8 @@
                 <th>Commentaire</th>
               </tr>
             </thead>
-            <tbody>
-              @for (v of vehiculesFiltres(); track v.id) {
+            <tbody [style.--debut-numero]="(pageCourante() - 1) * taillePage">
+              @for (v of vehiculesPage(); track v.id) {
                 <tr>
                   <!-- Véhicule -->
                   <td class="col-sticky">
@@ -249,6 +249,7 @@
             </tbody>
           </table>
         </div>
+        <ubi-pagination [total]="vehiculesFiltres().length" [page]="pageCourante()" [taille]="taillePage" (pageChange)="page.set($event)" />
 
         <!-- Légende -->
         <div class="legende">
