@@ -74,10 +74,11 @@ export class SinistresListComponent implements OnInit {
     { label: 'Tous',             value: '' },
     { label: 'Déclaré',          value: 'declare' },
     { label: 'En instruction',   value: 'en_instruction' },
-    { label: 'Expertise',        value: 'expertise' },
-    { label: 'Réparation',       value: 'reparation' },
+    { label: 'En expertise',     value: 'expertise' },
+    { label: 'En réparation',    value: 'reparation' },
     { label: 'Indemnisé',        value: 'indemnise' },
-    { label: 'Clos',             value: 'clos' },
+    { label: 'Clos sans suite',  value: 'clos' },
+    { label: 'Contesté',         value: 'conteste' },
   ];
 
   /** Filtre par type : Paramètres › Types de sinistre. */

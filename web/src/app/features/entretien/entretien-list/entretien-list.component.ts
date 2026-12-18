@@ -174,12 +174,12 @@ export class EntretienListComponent implements OnInit {
   // Chips filtre statut
   readonly statutChips: { label: string; value: string }[] = [
     { label: 'Tous',           value: '' },
-    { label: 'Planifiés',      value: 'planifie' },
+    { label: 'Planifié',       value: 'planifie' },
     { label: 'En cours',       value: 'en_cours' },
-    { label: 'Terminés',       value: 'termine' },
-    { label: 'Attente pièces', value: 'attente_piece' },
+    { label: 'Terminé',        value: 'termine' },
+    { label: 'En attente de pièces', value: 'attente_piece' },
     { label: 'En retard',      value: 'en_retard' },
-    { label: 'Annulés',        value: 'annule' },
+    { label: 'Annulé',         value: 'annule' },
   ];
 
   readonly prioriteChips: { label: string; value: string }[] = [
@@ -187,6 +187,7 @@ export class EntretienListComponent implements OnInit {
     { label: 'Critique',  value: 'critique' },
     { label: 'Haute',     value: 'haute' },
     { label: 'Normale',   value: 'normale' },
+    { label: 'Basse',     value: 'basse' },
   ];
 
   ngOnInit(): void {

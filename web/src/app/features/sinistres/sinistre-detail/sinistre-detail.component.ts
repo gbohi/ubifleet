@@ -43,11 +43,11 @@ export class SinistreDetailComponent implements OnInit {
 
   readonly statutsDisponibles = [
     { value: 'declare',        label: 'Déclaré' },
-    { value: 'en_instruction', label: 'Mettre en instruction' },
-    { value: 'expertise',      label: 'Expertise en cours' },
+    { value: 'en_instruction', label: 'En instruction' },
+    { value: 'expertise',      label: 'En expertise' },
     { value: 'reparation',     label: 'En réparation' },
     { value: 'indemnise',      label: 'Indemnisé' },
-    { value: 'clos',           label: 'Clôturer le dossier' },
+    { value: 'clos',           label: 'Clos sans suite' },
     { value: 'conteste',       label: 'Contesté' },
   ];
 

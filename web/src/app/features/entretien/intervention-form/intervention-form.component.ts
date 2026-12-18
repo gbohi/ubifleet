@@ -51,7 +51,7 @@ export class InterventionFormComponent implements OnInit {
   private readonly statutsFormulaire = [
     { value: 'planifie',      label: 'Planifié' },
     { value: 'en_cours',      label: 'En cours' },
-    { value: 'attente_piece', label: 'Attente de pièces' },
+    { value: 'attente_piece', label: 'En attente de pièces' },
   ];
   /** Terminée / annulée : statut affiché, non modifiable (clôture et annulation depuis la fiche). */
   statuts = computed(() => ['termine', 'annule'].includes(this.statutActuel())
