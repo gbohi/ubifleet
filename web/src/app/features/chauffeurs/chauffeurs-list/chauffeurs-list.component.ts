@@ -8,6 +8,7 @@ import { DatePipe } from '@angular/common';
 import { ChauffeursStore } from '../../../store/chauffeurs/chauffeurs.store';
 import { AgenceApiService, ChauffeurApiService } from '../../../core/services/api.service';
 import { Agence, Chauffeur } from '../../../core/models';
+import { exporterCsv } from '../../carburant/analyses/filtres-analyse.component';
 
 @Component({
   selector: 'ubi-chauffeurs-list',
@@ -39,6 +40,39 @@ export class ChauffeursListComponent implements OnInit {
 
   /** Totaux de tout l'effectif (agence et recherche appliquées), pas de la seule page affichée. */
   stats = signal<any | null>(null);
+
+  // ── Export : filtres de la liste appliqués, toutes les pages ──
+  exportEnCours = signal(false);
+  exporter(): void {
+    if (this.exportEnCours()) return;
+    const f = this.store.filters();
+    const params: Record<string, any> = { page_size: 1000, ordering: 'nom' };
+    if (f.search) params['search'] = f.search;
+    if (f.agence) params['agence'] = f.agence;
+    if (f.statut === 'en_poste') params['en_poste'] = 1; else if (f.statut) params['statut'] = f.statut;
+    const tous: any[] = [];
+    this.exportEnCours.set(true);
+    const page = (n: number) => this.chauffeurApi.getAll({ ...params, page: n }).subscribe({
+      next: (r: any) => {
+        const l = Array.isArray(r) ? r : (r.results ?? []);
+        tous.push(...l);
+        if (!Array.isArray(r) && r.next) { page(n + 1); return; }
+        this.exportEnCours.set(false);
+        const fr = (d?: string | null) => d ? d.split('-').reverse().join('/') : '';
+        exporterCsv(`chauffeurs_${new Date().toISOString().slice(0, 10)}.csv`,
+          ['Matricule', 'Nom', 'Prénom', 'Agence', 'Statut', 'Téléphone', 'Email', 'Date de naissance',
+           'N° permis', 'Catégories', 'Obtention permis', 'Expiration permis', 'N° chauffeur Total',
+           'Véhicule attitré', 'Documents', 'Documents expirés', 'Adresse', 'Notes'],
+          tous.map((c: any) => [c.matricule, c.nom, c.prenom, c.agence_nom ?? '', c.statut_display ?? c.statut,
+            c.telephone ?? '', c.email ?? '', fr(c.date_naissance), c.numero_permis ?? '', c.categories_permis ?? '',
+            fr(c.date_obtention_permis), fr(c.date_expiration_permis), c.numero_chauffeur_total ?? '',
+            c.vehicule_actuel?.immatriculation ?? '', c.nb_documents ?? 0, c.documents_expires ?? 0,
+            c.adresse ?? '', c.notes ?? '']));
+      },
+      error: () => this.exportEnCours.set(false),
+    });
+    page(1);
+  }
 
   // ── Import Excel / CSV ──
   importOuvert   = signal(false);

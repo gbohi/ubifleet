@@ -38,7 +38,7 @@ const libelleMois = (m: string) => `${MOIS_FR[Number(m.slice(5, 7)) - 1]} ${m.sl
         La vue « Tournées / hors tournée » découpe chaque mois et ajoute la dotation théorique des tournées commencées dans le mois.
     </ubi-info-onglet>
     <ubi-filtres-analyse [agences]="agences()" [chargement]="chargement()" (appliquer)="charger($event)">
-      <button class="btn btn-outline" [disabled]="!donnees()" (click)="exporter()"><i class="fas fa-file-excel"></i> Exporter</button>
+      <button class="btn btn-outline btn-sm" [disabled]="!donnees()" (click)="exporter()"><i class="fas fa-file-excel"></i> Exporter</button>
     </ubi-filtres-analyse>
     @if (erreur()) { <div class="an-notice"><i class="fas fa-exclamation-triangle"></i> {{ erreur() }}</div> }
 

@@ -32,7 +32,7 @@ import { PaginationComponent, paginer } from '../../../shared/pagination/paginat
         Écart signalé au-delà de {{ param()?.ecart_pct ?? '…' }} % de volume ou de montant (Paramètres › Seuils).
     </ubi-info-onglet>
     <ubi-filtres-analyse [agences]="agences()" [avecType]="false" [chargement]="chargement()" (appliquer)="charger($event)">
-      <button class="btn btn-outline" [disabled]="!donnees()" (click)="exporter()"><i class="fas fa-file-excel"></i> Exporter</button>
+      <button class="btn btn-outline btn-sm" [disabled]="!donnees()" (click)="exporter()"><i class="fas fa-file-excel"></i> Exporter</button>
     </ubi-filtres-analyse>
     @if (erreur()) { <div class="an-notice"><i class="fas fa-exclamation-triangle"></i> {{ erreur() }}</div> }
 

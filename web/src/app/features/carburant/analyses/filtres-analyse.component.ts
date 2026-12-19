@@ -25,49 +25,56 @@ export function periodeParDefaut(mois = 2): { debut: string; fin: string } {
   imports: [SelectRechercheComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="fa">
-      <div class="fa-champ"><label for="fa-debut">Du *</label>
-        <input id="fa-debut" type="date" class="form-control" [value]="debut()" (change)="debut.set($any($event.target).value)" /></div>
-      <div class="fa-champ"><label for="fa-fin">Au *</label>
-        <input id="fa-fin" type="date" class="form-control" [value]="fin()" (change)="fin.set($any($event.target).value)" /></div>
-      @if (agences().length > 1) {
-        <div class="fa-champ"><label for="fa-agence">Agence</label>
-          <select id="fa-agence" class="form-control" [value]="agence()" (change)="agence.set($any($event.target).value)">
-            <option value="">Toutes</option>
-            @for (a of agences(); track a.id) { <option [value]="a.id">{{ a.nom }}</option> }
-          </select></div>
-      }
-      <div class="fa-champ fa-large"><label>Véhicule</label>
-        <ubi-select-recherche placeholder="Immatriculation…" [options]="vehicules()" [selection]="vehicule()"
-                              (choix)="vehicule.set($event ?? '')" /></div>
-      @if (avecChauffeur()) {
-        <div class="fa-champ fa-large"><label>Chauffeur</label>
-          <ubi-select-recherche placeholder="Matricule ou nom…" [options]="chauffeurs()" [selection]="chauffeur()"
-                                (choix)="chauffeur.set($event ?? '')" /></div>
-      }
-      @if (avecType()) {
-        <div class="fa-champ"><label for="fa-type">Type de mouvement</label>
-          <select id="fa-type" class="form-control" [value]="type()" (change)="type.set($any($event.target).value)">
-            <option value="">Tous</option>
-            @for (t of typesMvt.tous(); track t.code) { @if (t.pour_prises) { <option [value]="t.code">{{ t.libelle }}</option> } }
-          </select></div>
-      }
-      <div class="fa-actions">
-        <button class="btn btn-green" [disabled]="chargement() || !debut() || !fin()" (click)="emettre()">
+    <div class="card filtres-carte">
+      <div class="filtres-standard">
+        <div class="filter-group fs-large">
+          <label class="filter-label"><i class="fas fa-calendar-alt"></i> Période *</label>
+          <div class="filter-dates">
+            <input id="fa-debut" type="date" class="form-control" aria-label="Du" [value]="debut()" (change)="debut.set($any($event.target).value)" />
+            <span>au</span>
+            <input id="fa-fin" type="date" class="form-control" aria-label="Au" [value]="fin()" (change)="fin.set($any($event.target).value)" />
+          </div>
+        </div>
+        @if (agences().length > 1) {
+          <div class="filter-group">
+            <label class="filter-label" for="fa-agence"><i class="fas fa-building"></i> Agence</label>
+            <select id="fa-agence" class="form-control" (change)="agence.set($any($event.target).value)">
+              <option value="" [selected]="!agence()">Toutes</option>
+              @for (a of agences(); track a.id) { <option [value]="a.id" [selected]="agence() === a.id">{{ a.nom }}</option> }
+            </select>
+          </div>
+        }
+        <div class="filter-group">
+          <label class="filter-label"><i class="fas fa-car"></i> Véhicule</label>
+          <ubi-select-recherche placeholder="Immatriculation…" [options]="vehicules()" [selection]="vehicule()"
+                                (choix)="vehicule.set($event ?? '')" />
+        </div>
+        @if (avecChauffeur()) {
+          <div class="filter-group">
+            <label class="filter-label"><i class="fas fa-user"></i> Chauffeur</label>
+            <ubi-select-recherche placeholder="Matricule ou nom…" [options]="chauffeurs()" [selection]="chauffeur()"
+                                  (choix)="chauffeur.set($event ?? '')" />
+          </div>
+        }
+        @if (avecType()) {
+          <div class="filter-group">
+            <label class="filter-label" for="fa-type"><i class="fas fa-exchange-alt"></i> Type de mouvement</label>
+            <select id="fa-type" class="form-control" (change)="type.set($any($event.target).value)">
+              <option value="" [selected]="!type()">Tous</option>
+              @for (t of typesMvt.tous(); track t.code) { @if (t.pour_prises) { <option [value]="t.code" [selected]="type() === t.code">{{ t.libelle }}</option> } }
+            </select>
+          </div>
+        }
+      </div>
+      <div class="filtres-pied">
+        <span class="fp-sep"></span>
+        <button class="btn btn-green btn-sm" [disabled]="chargement() || !debut() || !fin()" (click)="emettre()">
           <i class="fas" [class.fa-search]="!chargement()" [class.fa-circle-notch]="chargement()" [class.fa-spin]="chargement()"></i> Afficher
         </button>
         <ng-content />
       </div>
     </div>
   `,
-  styles: [`
-    .fa { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; padding: 14px; margin-bottom: 14px;
-          background: white; border: 1px solid var(--gray-200); border-radius: var(--radius-lg); }
-    .fa-champ { display: flex; flex-direction: column; gap: 4px; flex: 1 1 140px; min-width: 140px; max-width: 200px;
-      label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; color: var(--gray-500); } }
-    .fa-large { max-width: 240px; flex-basis: 190px; }
-    .fa-actions { display: flex; gap: 6px; margin-left: auto; flex-wrap: wrap; }
-  `],
 })
 export class FiltresAnalyseComponent implements OnInit {
   agences = input<Agence[]>([]);

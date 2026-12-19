@@ -23,7 +23,7 @@ import { PaginationComponent, paginer } from '../../../shared/pagination/paginat
       itinéraire) ; un écart sur un seul véhicule pointe plutôt le véhicule.
     </ubi-info-onglet>
     <ubi-filtres-analyse [agences]="agences()" [chargement]="chargement()" (appliquer)="charger($event)">
-      <button class="btn btn-outline" [disabled]="!lignes().length" (click)="exporter()"><i class="fas fa-file-excel"></i> Exporter</button>
+      <button class="btn btn-outline btn-sm" [disabled]="!lignes().length" (click)="exporter()"><i class="fas fa-file-excel"></i> Exporter</button>
     </ubi-filtres-analyse>
     @if (erreur()) { <div class="an-notice"><i class="fas fa-exclamation-triangle"></i> {{ erreur() }}</div> }
 
