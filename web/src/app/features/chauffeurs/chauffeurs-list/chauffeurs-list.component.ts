@@ -39,6 +39,46 @@ export class ChauffeursListComponent implements OnInit {
 
   /** Totaux de tout l'effectif (agence et recherche appliquées), pas de la seule page affichée. */
   stats = signal<any | null>(null);
+
+  // ── Import Excel / CSV ──
+  importOuvert   = signal(false);
+  importFichier  = signal<File | null>(null);
+  importEnCours  = signal(false);
+  importErreur   = signal('');
+  importResultat = signal<any | null>(null);
+
+  ouvrirImport(): void {
+    this.importFichier.set(null); this.importErreur.set(''); this.importResultat.set(null); this.importOuvert.set(true);
+  }
+  fermerImport(): void { this.importOuvert.set(false); }
+  choisirFichierImport(e: Event): void {
+    this.importFichier.set((e.target as HTMLInputElement).files?.[0] ?? null);
+    this.importErreur.set(''); this.importResultat.set(null);
+  }
+  lancerImport(): void {
+    const f = this.importFichier();
+    if (!f || this.importEnCours()) return;
+    this.importEnCours.set(true); this.importErreur.set(''); this.importResultat.set(null);
+    this.chauffeurApi.importerExcel(f).subscribe({
+      next: r => { this.importEnCours.set(false); this.importResultat.set(r); this.store.loadChauffeurs(); this.chargerStats(); },
+      error: err => { this.importEnCours.set(false); this.importErreur.set(err?.error?.detail ?? "Erreur lors de l'import."); },
+    });
+  }
+  /** Modèle CSV (s'ouvre dans Excel) : en-têtes reconnus et deux exemples. */
+  telechargerModele(): void {
+    const ag = this.agences()[0]?.code ?? 'ABJ';
+    const lignes = [
+      ['matricule', 'nom', 'prenom', 'agence', 'telephone', 'email', 'date_naissance', 'numero_permis',
+       'categories_permis', 'date_obtention_permis', 'date_expiration_permis', 'numero_chauffeur_total', 'adresse', 'notes'],
+      ['CH001', 'KONE', 'Awa', ag, '0707070707', '', '15/03/1988', 'AB123456', 'B', '10/01/2010', '10/01/2030', '', '', ''],
+      ['CH002', 'TRAORE', 'Ali', ag, '', '', '', '', '', '', '', '', '', ''],
+    ];
+    const csv = '\uFEFF' + lignes.map(l => l.join(';')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+    a.download = 'modele_import_chauffeurs.csv';
+    a.click(); URL.revokeObjectURL(a.href);
+  }
   archiveErreur = signal('');
   private chargerStats(): void {
     const f = this.store.filters();

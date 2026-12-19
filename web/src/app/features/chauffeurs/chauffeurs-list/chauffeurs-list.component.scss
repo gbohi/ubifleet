@@ -313,3 +313,16 @@
 .cc-avatar-img, .td-avatar-img { object-fit: cover; }
 button.qs-item { background: none; border: none; cursor: pointer; font-family: inherit; padding: 0; }
 .qs-dot.gray { background: var(--gray-400, #9ca3af); }
+
+// Import
+.import-aide { font-size: 13px; color: var(--gray-600); margin-bottom: 14px;
+  p { margin: 0 0 6px; } code { font-size: 12px; background: var(--gray-100); padding: 0 4px; border-radius: 4px; } }
+.import-fichier { display: block; margin-bottom: 12px; padding: 14px; border: 1.5px dashed var(--gray-200);
+  border-radius: var(--radius-md); font-size: 13px; }
+.import-resultat { margin-bottom: 12px; }
+.import-chiffres { display: flex; gap: 16px; font-size: 13px; margin-bottom: 8px;
+  .ok { color: var(--green-dark); } .maj { color: var(--navy); } .err { color: var(--danger); } }
+.import-erreurs { max-height: 220px; overflow: auto; font-size: 12.5px; color: var(--danger);
+  background: var(--danger-light); padding: 10px 12px; border-radius: var(--radius-md);
+  .import-erreurs-titre { font-weight: 600; margin-bottom: 4px; } }
+.import-actions { display: flex; justify-content: flex-end; gap: 8px; }

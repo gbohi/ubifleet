@@ -345,6 +345,7 @@ class PneusViewSet(AgenceMixin, viewsets.ModelViewSet):
         'partial_update': 'gestionnaire',
         'destroy': 'responsable_flotte',
         'a_changer': 'operateur',
+        'duree_vie': 'operateur',
     }
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ['vehicule', 'statut', 'position']
@@ -353,6 +354,18 @@ class PneusViewSet(AgenceMixin, viewsets.ModelViewSet):
 
     def get_queryset(self):
         return self.filtrer_agence(SuiviPneus.objects.select_related('vehicule'))
+
+    def perform_update(self, serializer):
+        pneu = serializer.save()
+        if pneu.statut != SuiviPneus.Statut.EN_SERVICE:
+            from apps.alertes.tasks import fermer_alertes_pneus
+            fermer_alertes_pneus(pneus=[pneu], note=f'Fermée automatiquement : pneu passé en « {pneu.get_statut_display()} ».')
+
+    @action(detail=False, methods=['get'])
+    def duree_vie(self, request):
+        """Durée de vie par défaut (km), pour pré-remplir le km de remplacement."""
+        from apps.parametrage.echeances import pneus_duree_vie
+        return Response({'km': pneus_duree_vie()})
 
     @action(detail=False, methods=['get'])
     def a_changer(self, request):

@@ -70,6 +70,12 @@ class Alerte(UbiFleetBaseModel):
         verbose_name='Tournée effectuée'
     )
 
+    # Pneu à changer : une alerte par pneu
+    pneu = models.ForeignKey(
+        'entretien.SuiviPneus', null=True, blank=True,
+        on_delete=models.CASCADE, related_name='alertes', verbose_name='Pneu'
+    )
+
     date_echeance = models.DateField(null=True, blank=True)
     destinataire  = models.ForeignKey(
         'accounts.User', null=True, blank=True,

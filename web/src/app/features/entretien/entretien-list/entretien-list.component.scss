@@ -152,3 +152,5 @@ button.qs-item { background: none; border: none; cursor: pointer; font-family: i
 .pneu-modal { width: 640px; max-width: calc(100vw - 32px); }
 .pneu-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; @media (max-width: 600px) { grid-template-columns: 1fr; } }
 .alert-error-sm { background: var(--danger-light, #fde9e7); color: var(--danger, #c8453a); padding: 8px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 10px; }
+
+.aide-pneu { display: block; margin-top: 4px; font-size: 11px; color: var(--gray-400); }

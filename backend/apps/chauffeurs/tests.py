@@ -160,3 +160,54 @@ class AlertesDocumentsChauffeurTests(UtilisateursMixin, APITestCase):
                                            defaults={'valeur': '60', 'type_valeur': 'int'})
         run_all_checks_sync()
         self.assertEqual(self.ouvertes().get().priorite, 'normale')
+
+
+class ImportChauffeursTests(UtilisateursMixin, APITestCase):
+    """Import Excel : toutes les feuilles, seuls matricule/nom/prénom/agence obligatoires."""
+
+    def fichier(self):
+        import io, datetime, openpyxl
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        wb = openpyxl.Workbook()
+        ws = wb.active; ws.title = 'ABJ'
+        ws.append(['Matricule', 'Nom', 'Prénom', 'Agence', 'Téléphone', 'Date expiration', 'N° permis'])
+        ws.append(['M001', 'Kone', 'Awa', 'ABJ', '0707070707', datetime.datetime(2028, 5, 1), 'P-1'])
+        ws.append(['M002', 'Traore', 'Ali', 'Abidjan', None, None, None])            # minimal
+        ws.append(['M003', None, 'Sans nom', 'ABJ'])                                  # nom manquant
+        ws.append(['M004', 'Yao', 'Kof', 'ZZZ'])                                      # agence inconnue
+        ws.append(['M005', 'Bamba', 'Ibra', 'ABJ', None, '31/02/2027'])               # date invalide
+        ws2 = wb.create_sheet('BKE')
+        ws2.append(['matricule', 'nom', 'prenom', 'agence'])
+        ws2.append(['M010', 'Coulibaly', 'Moussa', 'BKE'])
+        ws2.append(['m001', 'Kone', 'Awa Marie', 'ABJ'])                             # existant : mise à jour
+        buf = io.BytesIO(); wb.save(buf)
+        return SimpleUploadedFile('chauffeurs.xlsx', buf.getvalue())
+
+    def test_import_toutes_feuilles(self):
+        from .models import Chauffeur
+        self.client.force_authenticate(self.super_admin_global())
+        r = self.client.post('/api/v1/chauffeurs/import_excel/', {'fichier': self.fichier()}, format='multipart')
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual((r.data['crees'], r.data['maj'], r.data['nb_erreurs']), (3, 1, 3), r.data['erreurs'])
+        self.assertTrue(any('ABJ, ligne 4' in e and 'nom' in e for e in r.data['erreurs']))
+        c = Chauffeur.objects.get(matricule='M001')
+        self.assertEqual((c.prenom, c.telephone, c.numero_permis, str(c.date_expiration_permis)),
+                         ('Awa Marie', '0707070707', 'P-1', '2028-05-01'))
+        self.assertEqual(Chauffeur.objects.get(matricule='M010').agence, self.agence_b)
+        self.assertEqual(Chauffeur.objects.get(matricule='M002').numero_permis, '')
+
+    def test_import_reserve_a_son_agence(self):
+        self.client.force_authenticate(self.gestionnaire)        # agence A (ABJ)
+        r = self.client.post('/api/v1/chauffeurs/import_excel/', {'fichier': self.fichier()}, format='multipart')
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(r.data['crees'], 2)                      # M001, M002 ; M010 (BKE) refusé
+        self.assertTrue(any('M010' in e or 'BKE, ligne 2' in e for e in r.data['erreurs']))
+
+    def super_admin_global(self):
+        return self.creer_utilisateur('admin_global', 'super_admin', None)
+
+    def test_creation_minimale(self):
+        self.client.force_authenticate(self.gestionnaire)
+        r = self.client.post('/api/v1/chauffeurs/', {'matricule': 'X9', 'nom': 'N', 'prenom': 'P',
+                                                     'agence': str(self.agence_a.id)}, format='json')
+        self.assertEqual(r.status_code, 201, r.data)

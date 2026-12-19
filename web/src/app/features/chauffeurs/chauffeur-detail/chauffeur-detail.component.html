@@ -87,8 +87,8 @@
           <i class="fas fa-id-card"></i>
         </div>
         <div>
-          <div class="kpi-val">Permis {{ c.categories_permis }}</div>
-          <div class="kpi-lbl">N° {{ c.numero_permis }}</div>
+          <div class="kpi-val">Permis {{ c.categories_permis || '—' }}</div>
+          <div class="kpi-lbl">N° {{ c.numero_permis || 'non renseigné' }}</div>
           @if (c.permis_expire) {
             <span class="kpi-badge-permis expired">EXPIRÉ</span>
           } @else if (c.jours_expiration_permis !== null && c.jours_expiration_permis <= 60) {
@@ -244,12 +244,12 @@
               <table class="info-table">
                 <tr>
                   <td class="info-label">N° Permis</td>
-                  <td class="info-value"><strong>{{ c.numero_permis }}</strong></td>
+                  <td class="info-value"><strong>{{ c.numero_permis || '—' }}</strong></td>
                 </tr>
                 <tr>
                   <td class="info-label">Catégories</td>
                   <td class="info-value">
-                    <span class="categories-permis">{{ c.categories_permis }}</span>
+                    <span class="categories-permis">{{ c.categories_permis || '—' }}</span>
                   </td>
                 </tr>
                 <tr>

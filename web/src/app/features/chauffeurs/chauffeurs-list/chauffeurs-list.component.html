@@ -26,6 +26,9 @@
       <button class="btn btn-outline btn-sm">
         <i class="fas fa-download"></i> Exporter
       </button>
+      <button class="btn btn-outline btn-sm" (click)="ouvrirImport()">
+        <i class="fas fa-file-import"></i> Importer
+      </button>
       <button class="btn btn-green" (click)="goToNew()">
         <i class="fas fa-plus"></i> Nouveau chauffeur
       </button>
@@ -194,7 +197,7 @@
               }
               <div class="cc-permis" [class]="permisUrgenceClass(c)">
                 <i class="fas fa-id-card"></i>
-                <span>Permis {{ c.categories_permis }}</span>
+                <span>Permis {{ c.categories_permis || '—' }}</span>
                 @if (c.permis_expire) {
                   <span class="permis-badge expired">EXPIRÉ</span>
                 } @else if (c.jours_expiration_permis !== null && c.jours_expiration_permis <= 60) {
@@ -278,7 +281,7 @@
                 <td>{{ c.matricule }}</td>
                 <td>{{ c.agence_nom }}</td>
                 <td>{{ c.telephone || '—' }}</td>
-                <td><strong>{{ c.categories_permis }}</strong></td>
+                <td><strong>{{ c.categories_permis || '—' }}</strong></td>
                 <td>
                   @if (c.permis_expire) {
                     <span class="badge badge-danger">EXPIRÉ</span>
@@ -345,6 +348,52 @@
   }
 
 </div>
+
+<!-- MODAL IMPORT -->
+@if (importOuvert()) {
+  <div class="modal-backdrop">
+    <div class="modal-container" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fas fa-file-import"></i> Importer des chauffeurs</div>
+        <button class="btn btn-icon" title="Fermer" (click)="fermerImport()"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="import-aide">
+        <p>Fichier Excel (.xlsx, <strong>toutes les feuilles sont lues</strong>) ou CSV. Première ligne = en-têtes.</p>
+        <p><strong>Obligatoires :</strong> <code>matricule</code>, <code>nom</code>, <code>prenom</code>, <code>agence</code> (code ou nom).</p>
+        <p><strong>Facultatives :</strong> telephone, email, date_naissance, numero_permis, categories_permis,
+          date_obtention_permis, date_expiration_permis, numero_chauffeur_total, adresse, notes. Dates au format jj/mm/aaaa.</p>
+        <p>Un matricule déjà connu est <strong>mis à jour</strong> avec les cellules renseignées.</p>
+        <button class="btn btn-outline btn-sm" (click)="telechargerModele()"><i class="fas fa-download"></i> Télécharger le modèle</button>
+      </div>
+      <label class="import-fichier">
+        <input type="file" accept=".xlsx,.csv" (change)="choisirFichierImport($event)" />
+      </label>
+      @if (importErreur()) { <div class="alert-error">{{ importErreur() }}</div> }
+      @if (importResultat(); as r) {
+        <div class="import-resultat">
+          <div class="import-chiffres">
+            <span class="ok"><strong>{{ r.crees }}</strong> créé(s)</span>
+            <span class="maj"><strong>{{ r.maj }}</strong> mis à jour</span>
+            <span [class.err]="r.nb_erreurs"><strong>{{ r.nb_erreurs }}</strong> erreur(s)</span>
+          </div>
+          @if (r.erreurs?.length) {
+            <div class="import-erreurs">
+              <div class="import-erreurs-titre">Lignes non importées :</div>
+              @for (e of r.erreurs; track $index) { <div>{{ e }}</div> }
+              @if (r.nb_erreurs > r.erreurs.length) { <div>… et {{ r.nb_erreurs - r.erreurs.length }} autre(s).</div> }
+            </div>
+          }
+        </div>
+      }
+      <div class="import-actions">
+        <button class="btn btn-outline" (click)="fermerImport()">Fermer</button>
+        <button class="btn btn-green" [disabled]="!importFichier() || importEnCours()" (click)="lancerImport()">
+          @if (importEnCours()) { <i class="fas fa-circle-notch fa-spin"></i> Import… } @else { <i class="fas fa-upload"></i> Importer }
+        </button>
+      </div>
+    </div>
+  </div>
+}
 
 <!-- MODAL CONFIRMATION -->
 @if (deleteConfirm()) {

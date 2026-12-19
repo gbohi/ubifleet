@@ -26,11 +26,11 @@ const ECHEANCES: Echeance[] = [
 
 // Le prix du carburant a son propre historique daté (rubrique Prix du carburant)
 const AUTRES_CLES = ['conso_anomalie_pct', 'conso_anomalie_fenetre', 'tournee_ouverte_max_jours', 'rapprochement_tolerance_heures', 'rapprochement_ecart_pct',
-                     'utilisation_jours_sans_saisie', 'utilisation_saut_km_jour'];
+                     'utilisation_jours_sans_saisie', 'utilisation_saut_km_jour', 'pneus_duree_vie_km'];
 /** Valeurs par défaut des clés pas encore enregistrées (mêmes que le serveur). */
 const DEFAUTS: Record<string, number> = {
   conso_anomalie_pct: 40, conso_anomalie_fenetre: 3, tournee_ouverte_max_jours: 3, rapprochement_tolerance_heures: 6, rapprochement_ecart_pct: 5,
-  utilisation_jours_sans_saisie: 7, utilisation_saut_km_jour: 800,
+  utilisation_jours_sans_saisie: 7, utilisation_saut_km_jour: 800, pneus_duree_vie_km: 40000,
 };
 
 @Component({

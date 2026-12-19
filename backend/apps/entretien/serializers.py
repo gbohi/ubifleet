@@ -121,6 +121,22 @@ class PneusSerializer(serializers.ModelSerializer):
             'cout', 'usure_pct', 'kilometrage_utilise', 'notes'
         ]
 
+    def validate(self, attrs):
+        # Km de remplacement laissé vide : km de montage + durée de vie par défaut
+        from apps.parametrage.echeances import pneus_duree_vie
+        inst = self.instance
+        remplacement = attrs.get('kilometrage_remplacement', inst.kilometrage_remplacement if inst else None)
+        montage = attrs.get('kilometrage_montage', inst.kilometrage_montage if inst else 0) or 0
+        if remplacement in (None, '') and (inst is None or 'kilometrage_remplacement' in attrs
+                                           or 'kilometrage_montage' in attrs):
+            duree = pneus_duree_vie()
+            if duree > 0:
+                attrs['kilometrage_remplacement'] = montage + duree
+        elif remplacement is not None and remplacement <= montage:
+            raise serializers.ValidationError({'kilometrage_remplacement': (
+                f'Le km de remplacement ({remplacement}) doit être supérieur au km de montage ({montage}).')})
+        return attrs
+
 
 class DocumentInterventionSerializer(serializers.ModelSerializer):
     fichier_url = serializers.SerializerMethodField()

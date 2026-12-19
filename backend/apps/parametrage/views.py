@@ -74,10 +74,10 @@ class ParametreViewSet(viewsets.ModelViewSet):
         # Le prix du carburant a son propre historique daté (/carburant/prix/)
         from apps.carburant.analyses import CLE_ECART_PCT, CLE_TOLERANCE_HEURES
         from apps.vehicules.utilisation import CLE_JOURS_SANS_SAISIE, CLE_SAUT_KM_JOUR
-        from .echeances import CLE_CONSO_FENETRE, CONSO_FENETRE_MAX
+        from .echeances import CLE_CONSO_FENETRE, CONSO_FENETRE_MAX, CLE_PNEU_DUREE
         CONNUES = {CLE_CONSO_ANOMALIE: 'alertes', CLE_CONSO_FENETRE: 'alertes', CLE_TOURNEE_OUVERTE: 'alertes',
                    CLE_TOLERANCE_HEURES: 'alertes', CLE_ECART_PCT: 'alertes',
-                   CLE_JOURS_SANS_SAISIE: 'alertes', CLE_SAUT_KM_JOUR: 'alertes'}
+                   CLE_JOURS_SANS_SAISIE: 'alertes', CLE_SAUT_KM_JOUR: 'alertes', CLE_PNEU_DUREE: 'alertes'}
         for code in ECHEANCES:
             CONNUES[cle(code, 'attention')] = 'alertes'
             CONNUES[cle(code, 'urgent')] = 'alertes'

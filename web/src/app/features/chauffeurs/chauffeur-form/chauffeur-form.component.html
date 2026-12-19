@@ -167,22 +167,18 @@
                 />
               </div>
               <div class="form-group">
-                <label class="form-label">N° Permis *</label>
+                <label class="form-label">N° Permis</label>
                 <input
                   formControlName="numero_permis"
                   class="form-control"
                   [class.is-invalid]="f['numero_permis'].invalid && f['numero_permis'].touched"
                   placeholder="Numéro du permis"
                 />
-                @if (f['numero_permis'].invalid && f['numero_permis'].touched) {
-                  <div class="form-error">
-                    <i class="fas fa-times-circle"></i> Le numéro de permis est requis.
-                  </div>
-                }
               </div>
               <div class="form-group">
-                <label class="form-label">Catégorie(s) *</label>
+                <label class="form-label">Catégorie(s)</label>
                 <select formControlName="categories_permis" class="form-control">
+                  <option value="">—</option>
                   @for (cat of categoriesPermis; track cat) {
                     <option [value]="cat">{{ cat }}</option>
                   }
@@ -196,18 +192,13 @@
                 <input type="date" formControlName="date_obtention_permis" class="form-control"/>
               </div>
               <div class="form-group">
-                <label class="form-label">Date d'expiration *</label>
+                <label class="form-label">Date d'expiration</label>
                 <input
                   type="date"
                   formControlName="date_expiration_permis"
                   class="form-control"
                   [class.is-invalid]="f['date_expiration_permis'].invalid && f['date_expiration_permis'].touched"
                 />
-                @if (f['date_expiration_permis'].invalid && f['date_expiration_permis'].touched) {
-                  <div class="form-error">
-                    <i class="fas fa-times-circle"></i> La date d'expiration est requise.
-                  </div>
-                }
               </div>
             </div>
           </div>
@@ -257,6 +248,53 @@
               <textarea formControlName="notes" class="form-control"
                         rows="2" placeholder="Observations..."></textarea>
             </div>
+          </div>
+        </div>
+
+        <!-- Section Documents -->
+        <div class="form-section">
+          <div class="section-header">
+            <div class="section-icon"><i class="fas fa-paperclip"></i></div>
+            <div>
+              <div class="section-title">Documents</div>
+              <div class="section-sub">Permis, pièce d'identité, contrat… — images, PDF, Word, Excel ; 10 Mo au plus par fichier
+                @if (isEditMode()) { · les documents déjà joints se gèrent dans l'onglet Documents de la fiche }</div>
+            </div>
+          </div>
+          <div class="section-body">
+            @if (aEnvoyer().length) {
+              <div class="doc-liste">
+                @for (d of aEnvoyer(); track $index; let i = $index) {
+                  <div class="doc-ligne">
+                    <i [class]="icone(d.fichier.name)"></i>
+                    <span class="doc-nom">{{ d.fichier.name }}</span>
+                    <span class="doc-info">{{ taille(d.fichier.size) }}</span>
+                    <select class="form-control doc-type" [attr.aria-label]="'Type de ' + d.fichier.name"
+                            (change)="majDocument(i, 'type', $any($event.target).value)">
+                      @for (t of typesDocument(); track t.value) { <option [value]="t.value" [selected]="d.type === t.value">{{ t.label }}</option> }
+                    </select>
+                    <input type="date" class="form-control doc-date" title="Date d'expiration (facultative)"
+                           [attr.aria-label]="'Expiration de ' + d.fichier.name" [value]="d.expiration"
+                           (change)="majDocument(i, 'expiration', $any($event.target).value)" />
+                    <button type="button" class="btn btn-icon" title="Retirer" (click)="retirerFichier(i)"><i class="fas fa-times"></i></button>
+                  </div>
+                }
+              </div>
+            } @else {
+              <p class="doc-vide">Aucun document à joindre.</p>
+            }
+            @if (docErreur()) { <div class="doc-erreur"><i class="fas fa-exclamation-triangle"></i> {{ docErreur() }}</div> }
+            @if (!typesDocument().length) {
+              <div class="doc-erreur"><i class="fas fa-exclamation-triangle"></i> Aucun type de document actif : créez-en dans Paramètres › Types de document chauffeur.</div>
+            } @else {
+              <label class="btn btn-outline btn-sm doc-ajout">
+                <i class="fas fa-upload"></i> Ajouter des documents
+                <input type="file" multiple hidden [accept]="acceptDocuments" (change)="ajouterFichiers($event)" />
+              </label>
+            }
+            @if (aEnvoyer().length) {
+              <small class="doc-aide">Date d'expiration facultative (visite médicale, contrat… : elle déclenche les alertes). Envoi à l'enregistrement.</small>
+            }
           </div>
         </div>
 

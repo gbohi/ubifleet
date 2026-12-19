@@ -29,8 +29,9 @@ class Chauffeur(UbiFleetBaseModel):
         help_text="Identifiant chauffeur dans la plateforme TotalEnergies — "
                   "sert à réconcilier les transactions importées avec ce chauffeur."
     )
-    numero_permis = models.CharField(max_length=50)
-    categories_permis = models.CharField(max_length=20, help_text="ex: B, B·C, B·C·D")
+    # Facultatifs : seuls nom, prénom, matricule et agence sont obligatoires
+    numero_permis = models.CharField(max_length=50, blank=True, default='')
+    categories_permis = models.CharField(max_length=20, blank=True, default='', help_text="ex: B, B·C, B·C·D")
     date_obtention_permis = models.DateField(null=True, blank=True)
     date_expiration_permis = models.DateField(null=True, blank=True)
 

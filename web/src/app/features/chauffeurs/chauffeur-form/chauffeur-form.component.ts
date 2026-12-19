@@ -5,7 +5,9 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
-import { ChauffeurApiService, AgenceApiService } from '../../../core/services/api.service';
+import { ChauffeurApiService, AgenceApiService, ParametrageApiService } from '../../../core/services/api.service';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { Agence } from '../../../core/models';
 import { messageErreurApi } from '../../../core/services/fenetre-saisie.service';
 
@@ -24,6 +26,68 @@ export class ChauffeurFormComponent implements OnInit {
   private router       = inject(Router);
   private chauffeurApi = inject(ChauffeurApiService);
   private agenceApi    = inject(AgenceApiService);
+  private parametrageApi = inject(ParametrageApiService);
+
+  // ── Documents (images, PDF, Word, Excel), envoyés après l'enregistrement du chauffeur ──
+  readonly acceptDocuments = '.pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx,.odt,.ods,.txt';
+  private readonly extensions = this.acceptDocuments.split(',').map(e => e.slice(1));
+  typesDocument = signal<{ value: string; label: string }[]>([]);
+  aEnvoyer = signal<{ fichier: File; type: string; expiration: string }[]>([]);
+  docErreur = signal('');
+
+  ajouterFichiers(e: Event): void {
+    const input = e.target as HTMLInputElement;
+    const fichiers = Array.from(input.files ?? []);
+    input.value = '';
+    const refus: string[] = [];
+    const ok = fichiers.filter(f => {
+      const ext = (f.name.split('.').pop() ?? '').toLowerCase();
+      if (!this.extensions.includes(ext)) { refus.push(`${f.name} : format non accepté`); return false; }
+      if (f.size > 10 * 1024 * 1024) { refus.push(`${f.name} : plus de 10 Mo`); return false; }
+      return true;
+    });
+    this.docErreur.set(refus.join(' ; '));
+    const type = this.typesDocument()[0]?.value ?? '';
+    this.aEnvoyer.update(l => [...l, ...ok.map(f => ({ fichier: f, type, expiration: '' }))]);
+  }
+  majDocument(i: number, champ: 'type' | 'expiration', valeur: string): void {
+    this.aEnvoyer.update(l => l.map((x, j) => j === i ? { ...x, [champ]: valeur } : x));
+  }
+  retirerFichier(i: number): void { this.aEnvoyer.update(l => l.filter((_, j) => j !== i)); }
+  taille(o: number): string { return o < 1024 * 1024 ? `${Math.max(1, Math.round(o / 1024))} Ko` : `${(o / 1048576).toFixed(1)} Mo`; }
+  icone(nom: string): string {
+    const ext = (nom.split('.').pop() ?? '').toLowerCase();
+    if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) return 'fas fa-file-image';
+    if (ext === 'pdf') return 'fas fa-file-pdf';
+    if (['doc', 'docx', 'odt'].includes(ext)) return 'fas fa-file-word';
+    if (['xls', 'xlsx', 'ods'].includes(ext)) return 'fas fa-file-excel';
+    return 'fas fa-file-alt';
+  }
+
+  /** Envoie les documents choisis puis ouvre la fiche ; un échec n'annule pas le chauffeur. */
+  private envoyerDocuments(id: string): void {
+    const fin = (echecs: string[]) => {
+      this.saving.set(false);
+      const base = this.isEditMode() ? 'Chauffeur modifié avec succès.' : 'Chauffeur créé avec succès.';
+      if (echecs.length) {
+        this.aEnvoyer.set([]);
+        this.error.set(`${base} Document(s) non joint(s) : ${echecs.join(' ; ')}. Ajoutez-les depuis l'onglet Documents.`);
+        setTimeout(() => this.router.navigate(['/chauffeurs', id]), 4000);
+        return;
+      }
+      this.success.set(base);
+      setTimeout(() => this.router.navigate(['/chauffeurs', id]), 1200);
+    };
+    const docs = this.aEnvoyer();
+    if (!docs.length) { fin([]); return; }
+    forkJoin(docs.map(d => {
+      const fd = new FormData();
+      fd.append('chauffeur', id); fd.append('fichier', d.fichier); fd.append('type_document', d.type);
+      if (d.expiration) fd.append('date_expiration', d.expiration);
+      return this.chauffeurApi.enregistrerDocument(fd).pipe(
+        catchError(err => of({ erreur: `${d.fichier.name} (${messageErreurApi(err, 'envoi impossible')})` })));
+    })).subscribe(res => fin(res.filter((r: any) => r?.erreur).map((r: any) => r.erreur)));
+  }
 
   isEditMode = computed(() => !!this.id());
   agences    = signal<Agence[]>([]);
@@ -54,10 +118,10 @@ export class ChauffeurFormComponent implements OnInit {
     email:                ['', Validators.email],
     adresse:              [''],
     numero_chauffeur_total: [''],
-    numero_permis:        ['', Validators.required],
-    categories_permis:    ['B', Validators.required],
+    numero_permis:        ['', Validators.maxLength(50)],
+    categories_permis:    [''],
     date_obtention_permis: [''],
-    date_expiration_permis:['', Validators.required],
+    date_expiration_permis:[''],
     agence:               ['', Validators.required],
     statut:               ['actif', Validators.required],
     notes:                [''],
@@ -66,6 +130,10 @@ export class ChauffeurFormComponent implements OnInit {
   get f() { return this.form.controls; }
 
   ngOnInit(): void {
+    this.parametrageApi.getTypesDocumentChauffeur().subscribe({
+      next: l => this.typesDocument.set(l.filter(t => t.actif).map(t => ({ value: t.code, label: t.libelle }))),
+      error: () => {},
+    });
     this.agenceApi.getAll().subscribe({
       next: (list) => this.agences.set(Array.isArray(list) ? list : []),
       error: () => {},
@@ -131,13 +199,7 @@ export class ChauffeurFormComponent implements OnInit {
       : this.chauffeurApi.create(payload);
 
     req.subscribe({
-      next: (c) => {
-        this.saving.set(false);
-        this.success.set(this.isEditMode()
-          ? 'Chauffeur modifié avec succès.'
-          : 'Chauffeur créé avec succès.');
-        setTimeout(() => this.router.navigate(['/chauffeurs', c.id]), 1200);
-      },
+      next: (c) => this.envoyerDocuments(c.id),
       error: (err) => {
         this.saving.set(false);
         if (err?.error && typeof err.error === 'object') {

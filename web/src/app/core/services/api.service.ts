@@ -535,6 +535,9 @@ export class EntretienApiService extends ApiBaseService {
     const params = filters ? this.buildParams(filters) : undefined;
     return this.http.get<PaginatedResponse<SuiviPneus>>(`${API}/entretien/pneus/`, { params });
   }
+  getPneusDureeVie(): Observable<{ km: number }> {
+    return this.http.get<{ km: number }>(`${API}/entretien/pneus/duree_vie/`);
+  }
   getPneusAChanger(): Observable<SuiviPneus[]> {
     return this.http.get<SuiviPneus[]>(`${API}/entretien/pneus/a_changer/`);
   }
@@ -654,6 +657,11 @@ export class ChauffeurApiService extends ApiBaseService {
   }
   supprimerPhoto(id: string): Observable<Chauffeur> {
     return this.http.delete<Chauffeur>(`${API}/chauffeurs/${id}/photo/`);
+  }
+  importerExcel(fichier: File): Observable<any> {
+    const fd = new FormData();
+    fd.append('fichier', fichier);
+    return this.http.post(`${API}/chauffeurs/import_excel/`, fd);
   }
   getDocuments(chauffeurId: string): Observable<DocumentChauffeur[]> {
     return this.http.get<DocumentChauffeur[]>(`${API}/chauffeurs/documents/`, { params: { chauffeur: chauffeurId } });

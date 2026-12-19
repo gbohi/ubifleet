@@ -41,6 +41,7 @@ class ChauffeurViewSet(viewsets.ModelViewSet):
         'historique_conduite': 'operateur',
         'stats': 'operateur',
         'photo': 'gestionnaire',
+        'import_excel': 'gestionnaire',
     }
 
     def get_permissions(self):
@@ -116,6 +117,115 @@ class ChauffeurViewSet(viewsets.ModelViewSet):
         if ancienne and ancienne != (chauffeur.photo.name if chauffeur.photo else None):
             chauffeur.photo.storage.delete(ancienne)
         return Response(self.get_serializer(chauffeur).data)
+
+    @action(detail=False, methods=['post'], parser_classes=[MultiPartParser, FormParser])
+    def import_excel(self, request):
+        """Import de chauffeurs (Excel, toutes les feuilles, ou CSV).
+
+        Colonnes (1re ligne de chaque feuille, insensible à la casse) :
+          obligatoires : matricule, nom, prenom, agence (code ou nom)
+          facultatives : telephone, email, date_naissance, adresse, numero_permis,
+                         categories_permis, date_obtention_permis, date_expiration_permis,
+                         numero_chauffeur_total, notes
+        Un matricule existant est mis à jour (seules les cellules renseignées)."""
+        from apps.accounts.models import Agence
+        from apps.core import tableur
+        from apps.core.agences import voit_toutes_agences
+
+        fichier = request.FILES.get('fichier')
+        if not fichier:
+            return Response({'detail': 'Aucun fichier fourni.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            lignes = tableur.lire_lignes(fichier)
+        except tableur.FichierIllisible as e:
+            return Response({'detail': f'Fichier illisible : {e}'}, status=status.HTTP_400_BAD_REQUEST)
+        if not lignes:
+            return Response({'detail': 'Le fichier ne contient aucune donnée.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        ALIAS = {
+            'matricule': ('matricule',), 'nom': ('nom',), 'prenom': ('prenom', 'prénom', 'prenoms', 'prénoms'),
+            'agence': ('agence', 'code_agence', 'agence_code'),
+            'telephone': ('telephone', 'téléphone', 'tel', 'tél', 'contact'), 'email': ('email', 'e-mail', 'mail'),
+            'date_naissance': ('date_naissance', 'date de naissance'), 'adresse': ('adresse',),
+            'numero_permis': ('numero_permis', 'n° permis', 'permis', 'numéro permis', 'numero permis'),
+            'categories_permis': ('categories_permis', 'catégorie', 'categorie', 'catégories', 'categories'),
+            'date_obtention_permis': ('date_obtention_permis', 'date obtention'),
+            'date_expiration_permis': ('date_expiration_permis', 'date expiration', 'expiration permis'),
+            'numero_chauffeur_total': ('numero_chauffeur_total', 'n° chauffeur total', 'numero total'),
+            'notes': ('notes', 'observations'),
+        }
+        DATES = ('date_naissance', 'date_obtention_permis', 'date_expiration_permis')
+
+        agences = {}
+        for a in filtrer_par_agence(Agence.objects.all(), request.user, 'pk'):
+            agences[(a.code or '').strip().lower()] = a
+            agences[(a.nom or '').strip().lower()] = a
+
+        crees, maj, erreurs = 0, 0, []
+        plusieurs = len({f for f, _, _ in lignes}) > 1
+        for feuille, num, brut in lignes:
+            ou = f'{feuille}, ligne {num}' if plusieurs else f'Ligne {num}'
+            val = {}
+            for champ, noms in ALIAS.items():
+                for n in noms:
+                    if n in brut:
+                        val[champ] = brut[n]
+                        break
+            manquants = [c for c in ('matricule', 'nom', 'prenom', 'agence') if not tableur.texte(val.get(c))]
+            if manquants:
+                erreurs.append(f"{ou} : {', '.join(manquants)} manquant(s).")
+                continue
+            agence = agences.get(tableur.texte(val['agence']).lower())
+            if agence is None:
+                erreurs.append(f"{ou} : agence « {tableur.texte(val['agence'])} » introuvable.")
+                continue
+            if not voit_toutes_agences(request.user) and agence.pk != request.user.agence_id:
+                erreurs.append(f"{ou} : import réservé à votre agence.")
+                continue
+            donnees, invalide = {'agence': agence.pk}, False
+            for champ in ALIAS:
+                if champ == 'agence' or champ not in val:
+                    continue
+                if champ in DATES:
+                    try:
+                        d = tableur.date(val[champ])
+                    except ValueError as e:
+                        erreurs.append(f'{ou} : {e}.')
+                        invalide = True
+                        break
+                    if d:
+                        donnees[champ] = d.isoformat()
+                else:
+                    t = tableur.texte(val[champ])
+                    if t:
+                        donnees[champ] = t
+            if invalide:
+                continue
+            existant = Chauffeur.objects.filter(matricule__iexact=donnees['matricule'].strip()).first()
+            if existant and not filtrer_par_agence(Chauffeur.objects.filter(pk=existant.pk), request.user).exists():
+                erreurs.append(f"{ou} : le matricule {donnees['matricule']} appartient à un chauffeur d'une autre agence.")
+                continue
+            ser = ChauffeurSerializer(existant, data=donnees, partial=bool(existant), context={'request': request})
+            if not ser.is_valid():
+                msgs = '; '.join(f"{k} : {' '.join(map(str, v)) if isinstance(v, list) else v}"
+                                 for k, v in ser.errors.items())
+                erreurs.append(f'{ou} : {msgs}')
+                continue
+            try:
+                with transaction.atomic():
+                    if existant:
+                        ser.save()
+                        maj += 1
+                    else:
+                        ser.save(created_by=request.user)
+                        crees += 1
+            except Exception as e:
+                erreurs.append(f'{ou} : {e}')
+
+        return Response({
+            'crees': crees, 'maj': maj, 'erreurs': erreurs[:100], 'nb_erreurs': len(erreurs),
+            'detail': f'{crees} chauffeur(s) créé(s), {maj} mis à jour.',
+        })
 
     def perform_create(self, serializer):
         user = self.request.user

@@ -1,6 +1,6 @@
 // UbiFleet — Entretien List Component (Angular 18 + NgRx Signals Store)
 import {
-  Component, inject, OnInit,
+  Component, inject, OnInit, DestroyRef,
   ChangeDetectionStrategy, signal, computed
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -9,6 +9,7 @@ import { EntretienStore } from '../../../store/entretien/entretien.store';
 import { AgenceApiService, EntretienApiService } from '../../../core/services/api.service';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable, map, of, switchMap } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { exporterCsv } from '../../carburant/analyses/filtres-analyse.component';
 import { messageErreurApi } from '../../../core/services/fenetre-saisie.service';
 import { OptionVehicule, OptionsSaisieService } from '../../../core/services/options-saisie.service';
@@ -100,6 +101,22 @@ export class EntretienListComponent implements OnInit {
   private recharger(): void { this.store.loadInterventions(); this.chargerSynthese(); }
   onVehiculeFilter(id: string | null): void { this.store.setFilter('vehicule', id ?? ''); this.recharger(); }
 
+  /** Durée de vie par défaut d'un pneu (Paramètres › Seuils) : km de remplacement proposé. */
+  dureeViePneu = signal(0);
+  private montageAvant: number | null = null;
+  private destroyRef = inject(DestroyRef);
+  private remplacementAuto(montage: number | null | undefined): number | null {
+    return this.dureeViePneu() > 0 ? (montage ?? 0) + this.dureeViePneu() : null;
+  }
+  /** Km de montage modifié : le km de remplacement suit tant qu'il garde la valeur proposée. */
+  private majRemplacementAuto(ancienMontage: number | null): void {
+    const f = this.pneuForm.controls;
+    const actuel = f.kilometrage_remplacement.value;
+    if (actuel === null || actuel === this.remplacementAuto(ancienMontage)) {
+      f.kilometrage_remplacement.setValue(this.remplacementAuto(f.kilometrage_montage.value));
+    }
+  }
+
   chargerPneus(): void {
     const p: Record<string, any> = { page_size: 500 };
     if (this.pneusVehicule()) p['vehicule'] = this.pneusVehicule();
@@ -114,7 +131,9 @@ export class EntretienListComponent implements OnInit {
       kilometrage_montage: p.kilometrage_montage, kilometrage_remplacement: p.kilometrage_remplacement, statut: p.statut,
       cout: Number(p.cout), notes: p.notes,
     } : { vehicule: this.pneusVehicule() || '', position: 'av_gauche', date_montage: new Date().toISOString().split('T')[0],
-          kilometrage_montage: this.vehicules().find(v => v.value === this.pneusVehicule())?.km ?? 0, statut: 'en_service', cout: 0 });
+          kilometrage_montage: this.vehicules().find(v => v.value === this.pneusVehicule())?.km ?? 0, statut: 'en_service', cout: 0,
+          kilometrage_remplacement: this.remplacementAuto(this.vehicules().find(v => v.value === this.pneusVehicule())?.km ?? 0) }, { emitEvent: false });
+    this.montageAvant = this.pneuForm.controls.kilometrage_montage.value;
     this.pneuEdite.set(p);
   }
   choisirVehiculePneu(id: string | null): void {
@@ -191,6 +210,9 @@ export class EntretienListComponent implements OnInit {
   ];
 
   ngOnInit(): void {
+    this.entretienApi.getPneusDureeVie().subscribe({ next: r => this.dureeViePneu.set(r.km ?? 0), error: () => {} });
+    this.pneuForm.controls.kilometrage_montage.valueChanges.pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(km => { this.majRemplacementAuto(this.montageAvant); this.montageAvant = km; });
     this.recharger();
     this.store.loadPlanifiees();
     this.chargerPneus();

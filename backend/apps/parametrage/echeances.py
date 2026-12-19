@@ -39,6 +39,10 @@ ECHEANCES = {e.code: e for e in [
 # Anomalie de consommation : la consommation des N dernières prises du véhicule
 # (litres et km cumulés, pour lisser les remplissages partiels) dépasse sa
 # moyenne de plus de X %.
+# Durée de vie par défaut d'un pneu (km) : km de remplacement proposé au montage
+CLE_PNEU_DUREE = 'pneus_duree_vie_km'
+PNEU_DUREE_DEFAUT = 40000
+
 CLE_CONSO_ANOMALIE = 'conso_anomalie_pct'
 CONSO_ANOMALIE_DEFAUT = 40
 CLE_CONSO_FENETRE = 'conso_anomalie_fenetre'
@@ -102,3 +106,12 @@ def fenetre_conso_anomalie() -> int:
     except (TypeError, ValueError):
         n = CONSO_FENETRE_DEFAUT
     return min(max(n, 1), CONSO_FENETRE_MAX)
+
+
+def pneus_duree_vie() -> int:
+    """Durée de vie par défaut d'un pneu, en km (Paramètres › Seuils)."""
+    from .models import Parametre
+    try:
+        return max(0, int(float(Parametre.get(CLE_PNEU_DUREE, PNEU_DUREE_DEFAUT))))
+    except (TypeError, ValueError):
+        return PNEU_DUREE_DEFAUT

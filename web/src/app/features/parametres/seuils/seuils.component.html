@@ -84,6 +84,19 @@
                 }
               </div>
             }
+            @if (g.titre === 'Kilométrage') {
+              <div class="cartes cartes-groupe">
+                <label class="carte" [class.modifie]="modifie('pneus_duree_vie_km')">
+                  <span class="carte-titre"><i class="fas fa-circle-notch"></i> Durée de vie d'un pneu</span>
+                  <span class="carte-aide">Au montage d'un pneu, le km de remplacement proposé est le km au montage plus :
+                    (modifiable pneu par pneu)</span>
+                  <span class="carte-saisie">
+                    <input type="number" min="1" formControlName="pneus_duree_vie_km" />
+                    <span class="unite">km</span>
+                  </span>
+                </label>
+              </div>
+            }
           </div>
         }
       } @else {

@@ -126,13 +126,16 @@ def _check_vehicule_km():
 
 
 def _check_pneus():
-    """Pneus en service : alerte dès le seuil urgent avant le kilométrage
-    de remplacement prévu."""
+    """Pneus en service : une alerte par pneu dès le seuil « attention » avant le
+    kilométrage de remplacement prévu (priorité normale, haute à l'urgent, critique
+    une fois dépassé). Les alertes des pneus qui ne sont plus concernés (changés,
+    km de remplacement repoussé…) sont fermées."""
     from apps.entretien.models import SuiviPneus
     from apps.alertes.models import Alerte
-    from apps.parametrage.echeances import URGENT, DEPASSE, niveau, seuils
+    from apps.parametrage.echeances import ATTENTION, URGENT, DEPASSE, niveau, seuils
 
     attention, urgent = seuils('pneus')
+    signales = []
     for p in (SuiviPneus.objects
               .filter(statut='en_service', kilometrage_remplacement__isnull=False,
                       vehicule__is_active=True)
@@ -140,15 +143,36 @@ def _check_pneus():
         v = p.vehicule
         restant = p.kilometrage_remplacement - v.kilometrage_actuel
         niv = niveau(restant, attention, urgent)
-        if niv not in (URGENT, DEPASSE):
+        if niv not in (ATTENTION, URGENT, DEPASSE):
             continue
-        _signaler(niv, {'vehicule': v}, Alerte.TypeAlerte.PNEU_USURE, {
-            'titre': f'Pneu à changer — {v.immatriculation} ({p.get_position_display()})',
-            'message': (f'Pneu {p.get_position_display()} du véhicule {v.immatriculation} : '
+        signales.append(p.id)
+        pos = p.get_position_display()
+        if niv == DEPASSE:
+            titre = f'Pneu à changer (dépassé de {-restant} km) — {v.immatriculation} ({pos})'
+        else:
+            titre = f'Pneu à changer dans {restant} km — {v.immatriculation} ({pos})'
+        _signaler(niv, {'vehicule': v, 'pneu': p}, Alerte.TypeAlerte.PNEU_USURE, {
+            'titre': titre,
+            'message': (f'Pneu {pos} du véhicule {v.immatriculation}'
+                        f'{" (" + p.marque + ")" if p.marque else ""} : monté à {p.kilometrage_montage} km, '
                         f'remplacement prévu à {p.kilometrage_remplacement} km, '
                         f'véhicule à {v.kilometrage_actuel} km.'),
             'agence': v.agence,
         })
+    fermer_alertes_pneus(exclure=signales)
+
+
+def fermer_alertes_pneus(pneus=None, exclure=None, note="Fermée automatiquement : le pneu n'est plus à changer."):
+    """Ferme les alertes « pneu à changer » ouvertes : celles des pneus donnés, ou
+    toutes sauf celles des pneus exclus (et les anciennes alertes sans pneu)."""
+    from apps.alertes.models import Alerte
+    qs = Alerte.objects.filter(type_alerte=Alerte.TypeAlerte.PNEU_USURE,
+                               statut__in=[Alerte.Statut.ACTIVE, Alerte.Statut.LUE])
+    if pneus is not None:
+        qs = qs.filter(pneu__in=pneus)
+    if exclure is not None:
+        qs = qs.exclude(pneu__in=exclure)
+    return qs.update(statut=Alerte.Statut.TRAITEE, date_traitement=timezone.now(), notes_traitement=note)
 
 
 def _check_permis():

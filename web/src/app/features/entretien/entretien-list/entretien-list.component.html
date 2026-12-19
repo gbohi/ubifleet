@@ -360,9 +360,13 @@
             <div class="form-group"><label class="form-label" for="pn-date">Date de montage *</label>
               <input id="pn-date" type="date" class="form-control" formControlName="date_montage" /></div>
             <div class="form-group"><label class="form-label" for="pn-km">Km au montage *</label>
-              <input id="pn-km" type="number" min="0" class="form-control" formControlName="kilometrage_montage" /></div>
+              <input id="pn-km" type="number" min="0" class="form-control" formControlName="kilometrage_montage"
+ /></div>
             <div class="form-group"><label class="form-label" for="pn-kmr">Km prévu pour le remplacement</label>
-              <input id="pn-kmr" type="number" min="0" class="form-control" formControlName="kilometrage_remplacement" /></div>
+              <input id="pn-kmr" type="number" min="0" class="form-control" formControlName="kilometrage_remplacement" />
+              @if (dureeViePneu() > 0) {
+                <small class="aide-pneu">Proposé : km au montage + {{ dureeViePneu() | number:'1.0-0' }} km (durée de vie, Paramètres › Seuils). Laissé vide, il est calculé à l'enregistrement.</small>
+              }</div>
             <div class="form-group"><label class="form-label" for="pn-statut">Statut *</label>
               <select id="pn-statut" class="form-control" formControlName="statut">
                 @for (s of statutsPneu; track s.value) { <option [value]="s.value">{{ s.label }}</option> }
