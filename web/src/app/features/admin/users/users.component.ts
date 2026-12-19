@@ -79,6 +79,7 @@ export class UsersComponent implements OnInit {
     role:       ['' as string, Validators.required],
     agence:     ['' as string],
     telephone:  [''],
+    matricule:  [''],
     password:   [''],
     password2:  [''],
   });
@@ -163,6 +164,7 @@ export class UsersComponent implements OnInit {
         role:       user.role ?? '',
         agence:     user.agence ?? '',
         telephone:  user.telephone,
+        matricule:  (user as any).matricule ?? '',
         password:   '',
         password2:  '',
       });
@@ -204,6 +206,8 @@ export class UsersComponent implements OnInit {
       last_name:  (raw.last_name ?? '').trim(),
       role:       raw.role || null,
       telephone:  raw.telephone ?? '',
+      // Connexion à l'application mobile avec le matricule au lieu de l'e-mail
+      matricule:  (raw.matricule ?? '').trim(),
       // Vide = « Toutes les agences » (contrôlé par le serveur)
       agence:     raw.agence || null,
     };

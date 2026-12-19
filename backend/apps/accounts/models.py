@@ -103,6 +103,10 @@ class User(AbstractUser):
         verbose_name="Agence"
     )
     telephone = models.CharField(max_length=20, blank=True)
+    # Identifiant de connexion alternatif à l'e-mail (application mobile)
+    matricule = models.CharField(max_length=20, null=True, blank=True, unique=True,
+                                 verbose_name="Matricule",
+                                 help_text="Permet de se connecter avec le matricule au lieu de l'e-mail.")
     avatar    = models.ImageField(upload_to='avatars/', null=True, blank=True)
     is_active = models.BooleanField(default=True)
 

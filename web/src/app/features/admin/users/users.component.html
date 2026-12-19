@@ -266,10 +266,19 @@
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label">Téléphone</label>
-          <input formControlName="telephone" class="form-control"
-                 placeholder="+225 XX XX XX XX XX" />
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Téléphone</label>
+            <input formControlName="telephone" class="form-control"
+                   placeholder="+225 XX XX XX XX XX" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Matricule</label>
+            <input formControlName="matricule" class="form-control" autocomplete="off"
+                   placeholder="Ex. CH-1024" />
+            <small class="form-hint">Connexion à l'application mobile avec le matricule au lieu de l'e-mail.
+              Le matricule d'un chauffeur relie aussi ce compte à sa fiche chauffeur.</small>
+          </div>
         </div>
 
         @if (!editUserId()) {

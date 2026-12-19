@@ -99,6 +99,7 @@ export class PleinFormComponent implements OnInit {
     volume_litres:      [null as number | null, [Validators.required, Validators.min(0.1)]],
     prix_litre:         [null as number | null],
     bon_carburant:      [''],
+    mode_paiement:      ['carte'],
     kilometrage_releve: [null as number | null, Validators.required],
     notes:              [''],
   });
@@ -234,6 +235,7 @@ export class PleinFormComponent implements OnInit {
               volume_litres:      p.volume_litres,
               prix_litre:         p.prix_litre,
               bon_carburant:      p.bon_carburant,
+              mode_paiement:      (p as any).mode_paiement ?? 'carte',
               kilometrage_releve: p.kilometrage_releve,
               notes:              p.notes ?? '',
             });

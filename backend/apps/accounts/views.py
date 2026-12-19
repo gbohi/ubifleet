@@ -29,6 +29,15 @@ from apps.core.agences import (
 )
 
 
+def lier_fiche_chauffeur(compte):
+    """Matricule du compte = matricule d'une fiche chauffeur sans compte :
+    la fiche est rattachée au compte (saisies de l'application mobile)."""
+    if not compte.matricule:
+        return
+    from apps.chauffeurs.models import Chauffeur
+    Chauffeur.objects.filter(matricule__iexact=compte.matricule, user__isnull=True).update(user=compte)
+
+
 class LoginView(TokenObtainPairView):
     permission_classes = [AllowAny]
     serializer_class   = UbiFleetTokenObtainSerializer
@@ -136,7 +145,8 @@ class UserViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         user = self.request.user
-        serializer.save(agence=agence_pour_creation(user, serializer.validated_data.get('agence')))
+        compte = serializer.save(agence=agence_pour_creation(user, serializer.validated_data.get('agence')))
+        lier_fiche_chauffeur(compte)
 
     def perform_update(self, serializer):
         user = self.request.user
@@ -156,7 +166,7 @@ class UserViewSet(viewsets.ModelViewSet):
         if perd_super_admin and self._dernier_super_admin(cible):
             raise PermissionDenied("C'est le dernier super administrateur actif : il doit le rester.")
         controler_agence(user, data)
-        serializer.save()
+        lier_fiche_chauffeur(serializer.save())
 
     def perform_destroy(self, instance):
         if instance.pk == self.request.user.pk:

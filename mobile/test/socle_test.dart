@@ -8,16 +8,24 @@ import 'package:ubifleet/core/api/api_client.dart';
 import 'package:ubifleet/features/auth/login_screen.dart';
 import 'package:ubifleet/features/main_shell.dart';
 import 'package:ubifleet/shared/models/utilisateur.dart';
+import 'package:ubifleet/core/services/mobile_service.dart';
 import 'package:ubifleet/shared/providers/auth_provider.dart';
+import 'package:ubifleet/shared/providers/donnees_provider.dart';
 import 'package:ubifleet/shared/theme/app_theme.dart';
 
-Widget _app(AuthProvider auth, Widget ecran) => ChangeNotifierProvider.value(
-      value: auth,
+import 'faux_service.dart';
+
+Widget _app(AuthProvider auth, Widget ecran) => MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: auth),
+        ChangeNotifierProvider(create: (_) => DonneesProvider()),
+      ],
       child: MaterialApp(theme: AppTheme.light(polices: false), home: ecran),
     );
 
 void main() {
   setUpAll(() => initializeDateFormatting('fr_FR', null));
+  setUp(() => mobileService = FauxService());
 
   group('AuthUser.fromJson (réponse /auth/me/ de UbiFleet)', () {
     test('lit le profil, le rôle et l’agence', () {
@@ -91,7 +99,7 @@ void main() {
     expect(find.text('Le mot de passe est requis'), findsOneWidget);
   });
 
-  testWidgets('accueil : salutation, agence et onglets', (tester) async {
+  testWidgets('accueil : salutation, véhicule du jour et onglets', (tester) async {
     final auth = AuthProvider()
       ..utilisateurPourTest = const AuthUser(
           id: '1',
@@ -101,12 +109,15 @@ void main() {
           roleNom: 'Chauffeur',
           agenceNom: 'Yopougon');
     await tester.pumpWidget(_app(auth, const MainShell()));
-    expect(find.text('Bonjour Koffi,'), findsOneWidget);
-    expect(find.text('Yopougon'), findsOneWidget);
-
-    // Raccourci « Prise de carburant » → onglet Carburant
-    await tester.tap(find.text('Prise de carburant'));
     await tester.pumpAndSettle();
-    expect(find.text('Mes prises de carburant'), findsOneWidget);
+    expect(find.text('Bonjour Koffi,'), findsOneWidget);
+    expect(find.text('4521 JK 01'), findsOneWidget);
+    expect(find.text('Contrôle véhicule'), findsOneWidget);
+
+    // Onglet Km : la liste de mes relevés
+    await tester.tap(find.text('Km'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mes relevés km'), findsOneWidget);
+    expect(find.textContaining('Relevé simple'), findsOneWidget);
   });
 }

@@ -229,7 +229,8 @@
                       </span>
                     } @else { — }
                   </td>
-                  <td>{{ p.bon_carburant || '—' }}</td>
+                  <td>{{ p.bon_carburant || '—' }}
+                    @if ($any(p).mode_paiement === 'especes') { <div class="td-sub">Espèces</div> }</td>
                   <td>
                     @if ($any(p).photo_tableau_bord) {
                       <button class="btn-photo-thumb" (click)="openPhoto($event, $any(p).photo_tableau_bord)"

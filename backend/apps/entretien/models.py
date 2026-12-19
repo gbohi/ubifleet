@@ -91,6 +91,32 @@ class Intervention(UbiFleetBaseModel):
         on_delete=models.SET_NULL, related_name='interventions'
     )
 
+    class ZoneProbleme(models.TextChoices):
+        MOTEUR        = 'moteur',        'Moteur'
+        FREINS        = 'freins',        'Freins'
+        PNEUS         = 'pneus',         'Pneus'
+        ELECTRICITE   = 'electricite',   'Électricité'
+        CLIMATISATION = 'climatisation', 'Climatisation'
+        CARROSSERIE   = 'carrosserie',   'Carrosserie'
+        AUTRE         = 'autre',         'Autre'
+
+    class EtatRoulage(models.TextChoices):
+        OK         = 'ok',         'Peut rouler'
+        A_VOIR     = 'a_voir',     'Peut rouler, à voir vite'
+        IMMOBILISE = 'immobilise', 'Immobilisé'
+
+    # Signalement d'un chauffeur (application mobile)
+    signale_par = models.ForeignKey(
+        'chauffeurs.Chauffeur', null=True, blank=True,
+        on_delete=models.SET_NULL, related_name='signalements',
+        verbose_name="Signalé par"
+    )
+    constate_le = models.DateTimeField(null=True, blank=True, verbose_name="Problème constaté le")
+    zone_probleme = models.CharField(max_length=20, choices=ZoneProbleme.choices, blank=True,
+                                     verbose_name="Zone concernée")
+    etat_roulage = models.CharField(max_length=12, choices=EtatRoulage.choices, blank=True,
+                                    verbose_name="Le véhicule peut-il rouler ?")
+
     # Planification
     date_planifiee = models.DateField(verbose_name="Date planifiée")
     date_debut = models.DateField(null=True, blank=True, verbose_name="Date de début")

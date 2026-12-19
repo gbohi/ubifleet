@@ -2,7 +2,15 @@
 
 Application Flutter des chauffeurs : relevés km, prises de carburant, sinistres, signalements et contrôle véhicule.
 
-Ce dossier contient pour l'instant le **socle** (repris d'UbiFood) : client API avec JWT et rafraîchissement automatique, connexion et restauration de session, écran hors ligne, service de notifications, thème, logo, accueil et navigation à 5 onglets. Les écrans de saisie affichent « Bientôt disponible ».
+Écrans :
+
+- **Accueil** : véhicule du jour, activité du mois, contrôle véhicule mis en avant, raccourcis de saisie.
+- **Relevés km**, **Carburant**, **Sinistres**, **Entretien** (problèmes signalés) : liste de mes saisies et formulaire.
+- **Contrôle véhicule** : points du référentiel par catégorie, gravité des anomalies, photos des 4 côtés.
+
+L'application appelle l'API `/api/v1/mobile/` : le serveur ne renvoie que les saisies de l'utilisateur connecté, impose son nom de chauffeur et le prix du litre en vigueur. Le véhicule se choisit par son immatriculation, avec recherche à la frappe.
+
+Connexion : e-mail ou matricule. Un compte est relié à sa fiche chauffeur quand on saisit le matricule du chauffeur sur le compte (Administration › Utilisateurs).
 
 ## Prérequis
 
@@ -51,6 +59,6 @@ Sans ce fichier, la version release est signée avec la clé de debug.
 
 ## À faire avant la mise en production
 
-- **Connexion par matricule** : l'application envoie le matricule, mais le backend n'accepte aujourd'hui que l'e-mail. Il faut ajouter la connexion par matricule côté serveur.
 - **HTTPS** : le HTTP en clair est autorisé temporairement pour 10.30.2.118 (`android/app/src/main/res/xml/network_security_config.xml` et `NSAllowsLocalNetworking` dans `ios/Runner/Info.plist`). À retirer dès que le serveur est en HTTPS.
 - **Jeton de notification** : l'appli envoie le jeton à `/appareils/`, qui n'existe pas encore côté backend (l'échec est ignoré).
+- **Hors ligne** : une saisie faite sans réseau n'est pas encore mise en attente ; l'application affiche l'erreur et le chauffeur doit renvoyer.

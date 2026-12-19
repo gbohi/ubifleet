@@ -140,9 +140,21 @@
                   </span>
                 </td></tr>
             <tr><td class="info-label">Date sinistre</td>
-                <td class="info-value">{{ s.date_sinistre | date:'dd/MM/yyyy' }}</td></tr>
+                <td class="info-value">{{ s.date_sinistre | date:'dd/MM/yyyy' }}
+                  @if ($any(s).heure_sinistre) { à {{ $any(s).heure_sinistre.slice(0, 5) }} }</td></tr>
+            <tr><td class="info-label">Blessé(s)</td>
+                <td class="info-value">
+                  @if ($any(s).blesses) { <span class="badge badge-danger">Oui</span> } @else { Non }
+                </td></tr>
             <tr><td class="info-label">Lieu</td>
-                <td class="info-value">{{ s.lieu || '—' }}</td></tr>
+                <td class="info-value">{{ s.lieu || '—' }}
+                  @if ($any(s).latitude && $any(s).longitude) {
+                    <a class="lien-carte" target="_blank" rel="noopener"
+                       [href]="'https://www.openstreetmap.org/?mlat=' + $any(s).latitude + '&mlon=' + $any(s).longitude + '#map=17/' + $any(s).latitude + '/' + $any(s).longitude">
+                      <i class="fas fa-map-marker-alt"></i> Voir sur la carte
+                    </a>
+                  }
+                </td></tr>
             <tr><td class="info-label">Agence</td>
                 <td class="info-value">{{ s.agence_nom }}</td></tr>
             <tr><td class="info-label">Véhicule</td>

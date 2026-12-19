@@ -170,6 +170,29 @@
               <td class="info-label">Catégorie</td>
               <td class="info-value">{{ i.type_categorie }}</td>
             </tr>
+            @if ($any(i).signale_par || $any(i).zone_probleme) {
+              <tr>
+                <td class="info-label">Signalé par</td>
+                <td class="info-value">{{ $any(i).signale_par_nom ?? '—' }}
+                  <span class="text-muted" style="font-size: 12px">(application mobile)</span></td>
+              </tr>
+              <tr>
+                <td class="info-label">Constaté le</td>
+                <td class="info-value">{{ ($any(i).constate_le | date:'dd/MM/yyyy HH:mm') ?? '—' }}</td>
+              </tr>
+              <tr>
+                <td class="info-label">Zone concernée</td>
+                <td class="info-value">{{ $any(i).zone_probleme_display || '—' }}</td>
+              </tr>
+              <tr>
+                <td class="info-label">Peut rouler ?</td>
+                <td class="info-value">
+                  @if ($any(i).etat_roulage === 'immobilise') {
+                    <span class="badge badge-danger">{{ $any(i).etat_roulage_display }}</span>
+                  } @else { {{ $any(i).etat_roulage_display || '—' }} }
+                </td>
+              </tr>
+            }
             <tr>
               <td class="info-label">Prestataire</td>
               <td class="info-value">{{ i.prestataire_nom ?? '—' }}</td>

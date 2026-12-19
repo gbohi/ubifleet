@@ -168,7 +168,12 @@
                   </td>
                   <td>
                     <div class="td-type">{{ i.type_nom }}</div>
-                    <div class="td-sub">{{ i.type_categorie }}</div>
+                    @if ($any(i).zone_probleme_display) {
+                      <div class="td-sub"><i class="fas fa-mobile-alt"></i> {{ $any(i).zone_probleme_display }}
+                        @if ($any(i).etat_roulage === 'immobilise') { · <strong>immobilisé</strong> }</div>
+                    } @else {
+                      <div class="td-sub">{{ i.type_categorie }}</div>
+                    }
                   </td>
                   <td>{{ i.date_planifiee | date:'dd/MM/yyyy' }}</td>
                   <td>{{ i.prestataire_nom ?? '—' }}</td>

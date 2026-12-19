@@ -43,6 +43,10 @@ dependencies:
   google_fonts: ^9.0.0
   flutter_svg: ^2.6.0
   intl: ^0.20.3
+  image_picker: ^1.2.4
+  file_picker: ^13.6.3
+  geolocator: ^14.0.1
+  geocoding: ^5.1.0
 
 dev_dependencies:
   flutter_test:

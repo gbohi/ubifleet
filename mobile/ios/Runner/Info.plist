@@ -4,6 +4,8 @@
 <dict>
 	<key>NSCameraUsageDescription</key>
 	<string>L'appareil photo sert à photographier le compteur, le ticket de carburant et les dégâts d'un sinistre.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Votre position indique le lieu d'un sinistre au moment de la déclaration.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Votre galerie sert à joindre une photo ou un document déjà enregistré.</string>
 	<key>NSAppTransportSecurity</key>

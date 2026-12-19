@@ -3,10 +3,18 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../core/format.dart';
 import '../../shared/providers/auth_provider.dart';
+import '../../shared/providers/donnees_provider.dart';
 import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/liste_saisies.dart';
+import '../carburant/carburant_screen.dart';
+import '../controle/controle_screen.dart';
+import '../entretien/entretien_screen.dart';
+import '../releves/releves_screen.dart';
+import '../sinistres/sinistres_screen.dart';
 
-/// Accueil : salutation et raccourcis (les saisies arrivent ensuite).
+/// Accueil : salutation, véhicule du jour, contrôle et raccourcis de saisie.
 class AccueilScreen extends StatelessWidget {
   /// Ouvre un onglet de la barre du bas (Km, Carburant…)
   final void Function(int onglet) ouvrirOnglet;
@@ -53,8 +61,11 @@ class AccueilScreen extends StatelessWidget {
     final date = toBeginningOfSentenceCase(
         DateFormat('EEEE d MMMM', 'fr_FR').format(DateTime.now()));
 
+    final donnees = context.watch<DonneesProvider>();
     return SafeArea(
-      child: ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 24), children: [
+      child: RefreshIndicator(
+        onRefresh: donnees.charger,
+        child: ListView(physics: const AlwaysScrollableScrollPhysics(), padding: const EdgeInsets.fromLTRB(20, 20, 20, 24), children: [
         Row(children: [
           Semantics(
             button: true,
@@ -80,30 +91,12 @@ class AccueilScreen extends StatelessWidget {
           ),
         ]),
         const SizedBox(height: 18),
-        if (user?.agenceNom != null)
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-                color: AppColors.marine, borderRadius: BorderRadius.circular(24)),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('VOTRE AGENCE',
-                  style: TextStyle(
-                      fontSize: 12,
-                      letterSpacing: 0.4,
-                      fontWeight: FontWeight.w600,
-                      color: Color(0xFFB9C6DC))),
-              const SizedBox(height: 4),
-              Text(user!.agenceNom!,
-                  style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white)),
-              if (user.roleNom != null)
-                Text(user.roleNom!,
-                    style: const TextStyle(
-                        fontSize: 13, color: Color(0xFFD5DEEC))),
-            ]),
-          ),
+        const SizedBox(height: 0),
+        _CarteJour(),
+        const SizedBox(height: 14),
+        _CarteControle(onTap: () => ouvrirSaisie(context, const ControleSaisieScreen()),
+            onHistorique: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const ControlesScreen()))),
         const SizedBox(height: 18),
         const Text('Que voulez-vous faire ?',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
@@ -116,19 +109,119 @@ class AccueilScreen extends StatelessWidget {
           crossAxisSpacing: 10,
           childAspectRatio: 2.5,
           children: [
-            _Raccourci('Relever le km', Icons.speed_rounded,
-                AppColors.marineClair, AppColors.marine, () => ouvrirOnglet(1)),
-            _Raccourci('Prise de carburant', Icons.local_gas_station_rounded,
-                AppColors.vertClair, AppColors.vert, () => ouvrirOnglet(2)),
-            _Raccourci('Déclarer un sinistre', Icons.shield_outlined,
-                AppColors.rougeClair, AppColors.rouge, () => ouvrirOnglet(3)),
-            _Raccourci('Signaler un problème', Icons.build_outlined,
-                AppColors.orangeClair, AppColors.orangeTexte, () => ouvrirOnglet(4)),
+            _Raccourci('Relever le km', Icons.speed_rounded, AppColors.marineClair, AppColors.marine,
+                () => ouvrirSaisie(context, const ReleveSaisieScreen())),
+            _Raccourci('Prise de carburant', Icons.local_gas_station_rounded, AppColors.vertClair, AppColors.vert,
+                () => ouvrirSaisie(context, const PriseSaisieScreen())),
+            _Raccourci('Signaler un problème', Icons.build_outlined, AppColors.orangeClair, AppColors.orangeTexte,
+                () => ouvrirSaisie(context, const SignalementScreen())),
+            _Raccourci('Déclarer un sinistre', Icons.shield_outlined, AppColors.rougeClair, AppColors.rouge,
+                () => ouvrirSaisie(context, const SinistreSaisieScreen())),
           ],
         ),
       ]),
+      ),
     );
   }
+}
+
+/// Carte marine : véhicule du jour, agence et activité du mois.
+class _CarteJour extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final user = context.watch<AuthProvider>().user;
+    final donnees = context.watch<DonneesProvider>();
+    final a = donnees.accueil;
+    final v = a?.vehicule;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(color: AppColors.marine, borderRadius: BorderRadius.circular(24)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(v != null ? 'VOTRE VÉHICULE' : 'VOTRE AGENCE',
+            style: const TextStyle(
+                fontSize: 12, letterSpacing: 0.4, fontWeight: FontWeight.w600, color: Color(0xFFB9C6DC))),
+        const SizedBox(height: 4),
+        Text(v?.immatriculation ?? user?.agenceNom ?? 'UbiFleet',
+            style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: 0.5)),
+        Text(
+            [
+              if (v != null) km(v.kilometrage),
+              if (v != null && user?.agenceNom != null) user!.agenceNom!,
+              if (a?.chauffeur != null) 'Matricule ${a!.chauffeur!.matricule}',
+            ].join(' · '),
+            style: const TextStyle(fontSize: 13, color: Color(0xFFD5DEEC))),
+        if (donnees.erreur != null) ...[
+          const SizedBox(height: 10),
+          Text(donnees.erreur!, style: const TextStyle(fontSize: 13, color: Color(0xFFFFD7D2))),
+        ],
+        if (a != null) ...[
+          const SizedBox(height: 16),
+          Row(children: [
+            _Compteur('${a.relevesMois}', 'relevés\nce mois'),
+            _Compteur('${a.prisesMois}', 'prises\nce mois'),
+            _Compteur('${a.signalementsOuverts}', 'problèmes\nen cours'),
+            _Compteur('${a.sinistresOuverts}', 'sinistres\nouverts'),
+          ]),
+        ],
+      ]),
+    );
+  }
+}
+
+class _Compteur extends StatelessWidget {
+  final String valeur;
+  final String libelle;
+  const _Compteur(this.valeur, this.libelle);
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(valeur, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.vertUbi)),
+          Text(libelle, style: const TextStyle(fontSize: 11.5, height: 1.25, color: Color(0xFFD5DEEC))),
+        ]),
+      );
+}
+
+/// Contrôle du véhicule mis en avant (maquette).
+class _CarteControle extends StatelessWidget {
+  final VoidCallback onTap;
+  final VoidCallback onHistorique;
+  const _CarteControle({required this.onTap, required this.onHistorique});
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: AppColors.carte,
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(20),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
+            child: Row(children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(color: AppColors.vertClair, borderRadius: BorderRadius.circular(15)),
+                child: const Icon(Icons.fact_check_rounded, color: AppColors.vert, size: 26),
+              ),
+              const SizedBox(width: 14),
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Contrôle véhicule', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                  SizedBox(height: 2),
+                  Text('Avant de prendre la route : 2 minutes pour vérifier l\'essentiel.',
+                      style: TextStyle(fontSize: 13, color: AppColors.texteSecondaire, height: 1.35)),
+                ]),
+              ),
+              IconButton(
+                tooltip: 'Mes contrôles',
+                onPressed: onHistorique,
+                icon: const Icon(Icons.history_rounded, color: AppColors.marine),
+              ),
+            ]),
+          ),
+        ),
+      );
 }
 
 class _Avatar extends StatelessWidget {

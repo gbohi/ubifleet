@@ -1,0 +1,201 @@
+// lib/features/releves/releves_screen.dart
+
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../../core/format.dart';
+import '../../core/services/mobile_service.dart';
+import '../../shared/models/mobile.dart';
+import '../../shared/providers/donnees_provider.dart';
+import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/formulaire.dart';
+import '../../shared/widgets/liste_saisies.dart';
+
+class RelevesScreen extends StatelessWidget {
+  const RelevesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListeSaisies(
+        saisie: Saisie.releves,
+        titre: 'Mes relevés km',
+        sousTitre: 'Départs, retours et relevés du compteur',
+        iconeVide: Icons.speed_rounded,
+        messageVide: "Aucun relevé pour l'instant.\nNotez le compteur au départ et au retour.",
+        libelleNouveau: 'Nouveau relevé',
+        nouveau: (ctx) => ouvrirSaisie(ctx, const ReleveSaisieScreen()),
+        element: (_, e) {
+          final quand = lireDateHeure(e['date_releve'], e['heure_releve']);
+          final tournee = e['tournee_code'] == null ? '' : ' · ${e['tournee_code']}';
+          return CarteSaisie(
+            icone: Icons.speed_rounded,
+            couleur: AppColors.marine,
+            fond: AppColors.marineClair,
+            titre: '${e['vehicule_immat'] ?? ''}',
+            sousTitre: '${jourHeure(quand)}\n${e['type_display'] ?? ''}$tournee',
+            valeur: km(lireNombre(e['kilometrage'])),
+          );
+        },
+      );
+}
+
+class ReleveSaisieScreen extends StatefulWidget {
+  const ReleveSaisieScreen({super.key});
+  @override
+  State<ReleveSaisieScreen> createState() => _ReleveSaisieScreenState();
+}
+
+class _ReleveSaisieScreenState extends State<ReleveSaisieScreen> {
+  final _km = TextEditingController();
+  final _notes = TextEditingController();
+  VehiculeCourt? _vehicule;
+  ContexteVehicule? _contexte;
+  String? _type;
+  Tournee? _tournee;
+  DateTime _quand = DateTime.now();
+  String? _photo;
+  bool _envoi = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final donnees = context.read<DonneesProvider>();
+    final types = donnees.referentiels.typesReleve;
+    _type = types.any((t) => t.code == 'releve') ? 'releve' : (types.isEmpty ? null : types.first.code);
+    final v = donnees.vehiculeHabituel;
+    if (v != null) _changerVehicule(v);
+    _km.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _km.dispose();
+    _notes.dispose();
+    super.dispose();
+  }
+
+  Future<void> _changerVehicule(VehiculeCourt v) async {
+    setState(() {
+      _vehicule = v;
+      _contexte = null;
+      _tournee = null;
+    });
+    final c = await chargerContexte(context, v);
+    if (mounted && _vehicule == v) setState(() => _contexte = c);
+  }
+
+  int? get _kmSaisi => int.tryParse(_km.text.replaceAll(RegExp(r'\D'), ''));
+  bool get _typeTournee => _type == 'tournee';
+
+  Widget? _aideKm() {
+    final compteur = _contexte?.vehicule.kilometrage;
+    final saisi = _kmSaisi;
+    if (compteur == null) return null;
+    if (saisi == null) return Aide('Dernier compteur connu : ${km(compteur)}');
+    final ecart = saisi - compteur;
+    if (ecart < 0) {
+      return Aide('Inférieur au dernier compteur (${km(compteur)}). Vérifiez le chiffre.',
+          couleur: AppColors.orangeTexte, icone: Icons.warning_amber_rounded);
+    }
+    if (ecart > 1500) {
+      return Aide('+${km(ecart)} depuis le dernier compteur : c\'est beaucoup, vérifiez le chiffre.',
+          couleur: AppColors.orangeTexte, icone: Icons.warning_amber_rounded);
+    }
+    return Aide('+${km(ecart)} depuis le dernier compteur (${nombre(compteur)}).',
+        couleur: AppColors.vertTexte, icone: Icons.check_circle_rounded);
+  }
+
+  Future<void> _envoyer() async {
+    final erreurs = <String>[
+      if (_vehicule == null) 'Choisissez le véhicule.',
+      if (_type == null) 'Choisissez le type de relevé.',
+      if (_kmSaisi == null) 'Indiquez le kilométrage du compteur.',
+      if (_typeTournee && _contexte?.tourneeEnCours == null && _tournee == null) 'Choisissez la tournée.',
+    ];
+    if (erreurs.isNotEmpty) return afficherMessage(context, erreurs.first, erreur: true);
+    setState(() => _envoi = true);
+    final donnees = context.read<DonneesProvider>();
+    final ok = await envoyerSaisie(context, succes: 'Relevé enregistré', () async {
+      await mobileService.envoyer(Saisie.releves, {
+        'vehicule': _vehicule!.id,
+        'type_mouvement': _type,
+        if (_typeTournee) 'tournee': _contexte?.tourneeEnCours?.tournee ?? _tournee?.id,
+        'kilometrage': _kmSaisi,
+        'date_releve': dateApi(_quand),
+        'heure_releve': heureApi(_quand),
+        'notes': _notes.text.trim(),
+      }, fichiersUniques: {'photo_tableau_bord': ?_photo});
+    });
+    if (!mounted) return;
+    setState(() => _envoi = false);
+    if (ok) {
+      donnees.saisieEnregistree(Saisie.releves);
+      Navigator.pop(context, true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ref = context.watch<DonneesProvider>().referentiels;
+    final te = _contexte?.tourneeEnCours;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Nouveau relevé')),
+      bottomNavigationBar: BoutonEnvoi(libelle: 'Enregistrer le relevé', enCours: _envoi, onPressed: _envoyer),
+      body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
+        const Libelle('Type de relevé'),
+        Puces(
+          options: ref.typesReleve,
+          valeur: _type,
+          onChanged: (t) => setState(() => _type = t),
+        ),
+        const Libelle('Véhicule'),
+        ChampVehicule(valeur: _vehicule, onChanged: _changerVehicule),
+        if (_typeTournee) ...[
+          const Libelle('Tournée'),
+          if (te != null)
+            BoiteChamp(icone: Icons.route_rounded, texte: 'Tournée ${te.libelle}', indication: '', verrouille: true)
+          else
+            BoiteChamp(
+              icone: Icons.route_rounded,
+              texte: _tournee?.affichage,
+              indication: 'Choisir la tournée',
+              onTap: () async {
+                final t = await choisirDansListe<Tournee>(context,
+                    titre: 'Rechercher une tournée',
+                    elements: ref.tournees,
+                    libelle: (t) => t.affichage,
+                    detail: (t) => t.libelle);
+                if (t != null) setState(() => _tournee = t);
+              },
+            ),
+          if (te != null) const Aide('Le véhicule est en tournée : le relevé lui est rattaché automatiquement.'),
+        ],
+        ChampDateHeure(
+          valeur: _quand,
+          libelleDate: 'Date du relevé',
+          onChanged: (d) => setState(() => _quand = d),
+        ),
+        const Libelle('Kilométrage au compteur'),
+        TextField(
+          controller: _km,
+          keyboardType: TextInputType.number,
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: 0.5),
+          decoration: const InputDecoration(hintText: 'Ex. 128 536', suffixText: 'km'),
+        ),
+        ?_aideKm(),
+        const Libelle('Photo du compteur', facultatif: true),
+        PhotoUnique(
+          chemin: _photo,
+          onChanged: (p) => setState(() => _photo = p),
+          aide: 'Elle aide le gestionnaire en cas de doute',
+        ),
+        const Libelle('Un mot pour le gestionnaire', facultatif: true),
+        TextField(
+          controller: _notes,
+          maxLines: 3,
+          minLines: 2,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(hintText: 'Ex. voyant allumé au démarrage'),
+        ),
+      ]),
+    );
+  }
+}

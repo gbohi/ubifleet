@@ -40,6 +40,9 @@ class InterventionSerializer(serializers.ModelSerializer):
     priorite_display = serializers.CharField(source='get_priorite_display', read_only=True)
     agence_nom = serializers.CharField(source='agence.nom', read_only=True)
     vehicule_km = serializers.IntegerField(source='vehicule.kilometrage_actuel', read_only=True)
+    signale_par_nom = serializers.CharField(source='signale_par.nom_complet', read_only=True, allow_null=True)
+    zone_probleme_display = serializers.CharField(source='get_zone_probleme_display', read_only=True)
+    etat_roulage_display = serializers.CharField(source='get_etat_roulage_display', read_only=True)
     en_retard = serializers.SerializerMethodField()
     nb_documents = serializers.SerializerMethodField()
 
@@ -58,11 +61,13 @@ class InterventionSerializer(serializers.ModelSerializer):
             'cout_estime', 'cout_reel',
             'statut', 'statut_display', 'priorite', 'priorite_display',
             'description', 'rapport_intervention',
+            'signale_par', 'signale_par_nom', 'constate_le', 'zone_probleme', 'zone_probleme_display',
+            'etat_roulage', 'etat_roulage_display',
             'facture', 'bon_travail',
             'agence', 'agence_nom', 'created_at', 'vehicule_km', 'en_retard', 'nb_documents',
         ]
         # Agence : celle du véhicule (imposée à l'enregistrement)
-        read_only_fields = ['created_at', 'agence']
+        read_only_fields = ['created_at', 'agence', 'signale_par']
 
     def get_en_retard(self, obj):
         return obj.statut == 'planifie' and obj.date_planifiee < timezone.localdate()

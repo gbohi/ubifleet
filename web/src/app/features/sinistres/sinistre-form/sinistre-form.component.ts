@@ -109,6 +109,8 @@ export class SinistreFormComponent implements OnInit {
     type_sinistre:     ['', Validators.required],
     responsabilite:    [''],
     date_sinistre:     [this.aujourdhui, Validators.required],
+    heure_sinistre:    [''],
+    blesses:           [false],
     lieu:              [''],
     kilometrage_sinistre: [null as number | null, Validators.min(0)],
     description:       ['', Validators.required],
@@ -149,7 +151,8 @@ export class SinistreFormComponent implements OnInit {
         next: (s: any) => {
           const champs = Object.keys(this.form.controls);
           this.form.patchValue(Object.fromEntries(champs.map(k => [k, s[k] ?? (this.form.get(k)!.value === null ? null : '')])));
-          this.form.patchValue({ dommages_estimes: Number(s.dommages_estimes) });
+          this.form.patchValue({ dommages_estimes: Number(s.dommages_estimes),
+                                 heure_sinistre: (s.heure_sinistre ?? '').slice(0, 5), blesses: !!s.blesses });
           this.agenceNom.set(s.agence_nom ?? '');
           this.existants.set(s['pièces_jointes'] ?? []);
           this.chargerContrats(s.vehicule);

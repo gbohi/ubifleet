@@ -1,8 +1,13 @@
 // lib/features/main_shell.dart
 
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import '../shared/providers/donnees_provider.dart';
 import 'accueil/accueil_screen.dart';
-import 'commun/bientot_screen.dart';
+import 'carburant/carburant_screen.dart';
+import 'entretien/entretien_screen.dart';
+import 'releves/releves_screen.dart';
+import 'sinistres/sinistres_screen.dart';
 
 /// Navigation principale : barre du bas à 5 onglets (maquettes).
 class MainShell extends StatefulWidget {
@@ -14,28 +19,25 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   int _onglet = 0;
 
+  @override
+  void initState() {
+    super.initState();
+    // Véhicule habituel, compteurs et listes paramétrables
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<DonneesProvider>().charger();
+    });
+  }
+
   void _ouvrir(int onglet) => setState(() => _onglet = onglet);
 
   @override
   Widget build(BuildContext context) {
     final ecrans = [
       AccueilScreen(ouvrirOnglet: _ouvrir),
-      const BientotScreen(
-          titre: 'Mes relevés km',
-          icone: Icons.speed_rounded,
-          description: 'Relevés de départ et de retour, avec photo du compteur.'),
-      const BientotScreen(
-          titre: 'Mes prises de carburant',
-          icone: Icons.local_gas_station_rounded,
-          description: 'Prises du mois, ticket joint et consommation.'),
-      const BientotScreen(
-          titre: 'Sinistres',
-          icone: Icons.shield_outlined,
-          description: 'Déclaration en quelques gestes et suivi du dossier.'),
-      const BientotScreen(
-          titre: 'Entretien',
-          icone: Icons.build_outlined,
-          description: 'Échéances du véhicule et problèmes signalés.'),
+      const RelevesScreen(),
+      const CarburantScreen(),
+      const SinistresScreen(),
+      const EntretienScreen(),
     ];
 
     return Scaffold(

@@ -24,6 +24,7 @@ class PleinSerializer(FenetreSaisieSerializerMixin, serializers.ModelSerializer)
     chauffeur_nom        = serializers.SerializerMethodField()
     station_nom          = serializers.CharField(source='station.nom', read_only=True)
     statut_display       = serializers.CharField(source='get_statut_validation_display', read_only=True)
+    mode_paiement_display = serializers.CharField(source='get_mode_paiement_display', read_only=True)
     agence_nom           = serializers.CharField(source='agence.nom', read_only=True)
     tournee_libelle      = serializers.CharField(source='tournee.libelle', read_only=True, allow_null=True)
     tournee_code         = serializers.CharField(source='tournee.code',    read_only=True, allow_null=True)
@@ -49,7 +50,7 @@ class PleinSerializer(FenetreSaisieSerializerMixin, serializers.ModelSerializer)
             'cloturer_tournee', 'commentaire_tournee',
             'date_plein', 'heure_plein', 'volume_litres', 'prix_litre', 'montant_fcfa',
             'kilometrage_releve', 'kilometrage_depart', 'consommation_calculee',
-            'bon_carburant', 'photo_bon', 'photo_tableau_bord',
+            'mode_paiement', 'mode_paiement_display', 'bon_carburant', 'photo_bon', 'photo_tableau_bord',
             'statut_validation', 'statut_display', 'motif_anomalie',
             'valide_par', 'date_validation',
             'agence', 'agence_nom', 'notes', 'created_at',

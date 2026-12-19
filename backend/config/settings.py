@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     'apps.total_import',
     'apps.grand_livre',
     'apps.faits_marquants.apps.FaitsMarquantsConfig',
+    'apps.mobile.apps.MobileConfig',
 ]
 
 MIDDLEWARE = [

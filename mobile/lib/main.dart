@@ -15,6 +15,7 @@ import 'features/main_shell.dart';
 import 'features/splash/splash_screen.dart';
 import 'firebase_options.dart';
 import 'shared/providers/auth_provider.dart';
+import 'shared/providers/donnees_provider.dart';
 import 'shared/theme/app_theme.dart';
 
 /// Navigation sans contexte (ouverture depuis une notification)
@@ -52,13 +53,19 @@ class UbiFleetApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (_) => AuthProvider(),
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => DonneesProvider()),
+      ],
       child: MaterialApp(
         navigatorKey: navigatorKey,
         title: 'UbiFleet',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(polices: polices),
+        locale: const Locale('fr', 'FR'),
+        supportedLocales: const [Locale('fr', 'FR')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         home: const _AuthGate(),
       ),
     );

@@ -74,7 +74,7 @@ class UserSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'email', 'username', 'first_name', 'last_name',
             'full_name', 'role', 'role_detail', 'agence', 'agence_detail',
-            'telephone', 'avatar', 'is_active', 'date_joined', 'last_login',
+            'telephone', 'matricule', 'avatar', 'is_active', 'date_joined', 'last_login',
         ]
         read_only_fields = ['id', 'date_joined', 'last_login']
 
@@ -91,6 +91,20 @@ class RoleAssignmentMixin:
             qs = qs.exclude(pk=self.instance.pk)
         if qs.exists():
             raise serializers.ValidationError("Un utilisateur utilise déjà cette adresse e-mail.")
+        return value
+
+    def validate_matricule(self, value):
+        """Vide → aucun matricule ; unique sans tenir compte de la casse, y compris
+        face au matricule de la fiche chauffeur liée à un autre compte."""
+        value = (value or '').strip().upper()
+        if not value:
+            return None
+        from django.db.models import Q
+        qs = User.objects.filter(Q(matricule__iexact=value) | Q(chauffeur_profil__matricule__iexact=value))
+        if getattr(self, 'instance', None) is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError("Un autre utilisateur se connecte déjà avec ce matricule.")
         return value
 
     def validate_role(self, value):
@@ -114,7 +128,7 @@ class UserCreateSerializer(RoleAssignmentMixin, serializers.ModelSerializer):
         model  = User
         fields = [
             'email', 'username', 'first_name', 'last_name',
-            'password', 'password2', 'role', 'agence', 'telephone',
+            'password', 'password2', 'role', 'agence', 'telephone', 'matricule',
         ]
 
     def validate(self, attrs):
@@ -142,7 +156,7 @@ class UserUpdateSerializer(RoleAssignmentMixin, serializers.ModelSerializer):
         model  = User
         fields = [
             'email', 'username', 'first_name', 'last_name',
-            'role', 'agence', 'telephone', 'is_active',
+            'role', 'agence', 'telephone', 'matricule', 'is_active',
         ]
 
 
@@ -194,6 +208,15 @@ class UbiFleetTokenObtainSerializer(TokenObtainPairSerializer):
         return token
 
     def validate(self, attrs):
+        # Identifiant : e-mail ou matricule (celui du compte ou de la fiche chauffeur liée)
+        identifiant = (attrs.get(self.username_field) or '').strip()
+        if identifiant and '@' not in identifiant:
+            from django.db.models import Q
+            comptes = list(User.objects.filter(
+                Q(matricule__iexact=identifiant) | Q(chauffeur_profil__matricule__iexact=identifiant)
+            ).values_list('email', flat=True).distinct()[:2])
+            if len(comptes) == 1:
+                attrs[self.username_field] = comptes[0]
         data = super().validate(attrs)
         data['user'] = UserSerializer(self.user).data
         return data

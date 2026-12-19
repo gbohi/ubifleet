@@ -104,6 +104,10 @@ class Sinistre(UbiFleetBaseModel):
 
     # Événement
     date_sinistre = models.DateField()
+    heure_sinistre = models.TimeField(null=True, blank=True, verbose_name="Heure du sinistre")
+    blesses = models.BooleanField(default=False, verbose_name="Personne(s) blessée(s)")
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     lieu = models.CharField(max_length=200, blank=True)
     description = models.TextField()
     kilometrage_sinistre = models.PositiveIntegerField(null=True, blank=True)

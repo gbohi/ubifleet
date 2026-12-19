@@ -30,6 +30,7 @@ urlpatterns = [
     path(API + 'controle/', include('apps.controle.urls')),
     path(API + 'demandes/', include('apps.demandes.urls')),
     path(API + 'faits-marquants/', include('apps.faits_marquants.urls')),
+    path(API + 'mobile/', include('apps.mobile.urls')),
 
 ]
 

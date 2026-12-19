@@ -3,6 +3,9 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Photos du compteur, du ticket, d'un sinistre -->
     <uses-permission android:name="android.permission.CAMERA"/>
+    <!-- Lieu d'un sinistre (position GPS au moment de la déclaration) -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <!-- Notifications push (Android 13+) -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 

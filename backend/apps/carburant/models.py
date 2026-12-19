@@ -182,6 +182,12 @@ class PleinsCarburant(UbiFleetBaseModel):
         null=True, blank=True,
         verbose_name="Consommation calculée (L/100km)"
     )
+    class ModePaiement(models.TextChoices):
+        CARTE   = 'carte',   'Carte carburant'
+        ESPECES = 'especes', 'Espèces'
+
+    mode_paiement = models.CharField(max_length=10, choices=ModePaiement.choices,
+                                     default=ModePaiement.CARTE, verbose_name="Mode de paiement")
     bon_carburant = models.CharField(
         max_length=50, blank=True,
         verbose_name="N° bon de carburant"
