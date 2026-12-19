@@ -109,9 +109,7 @@ class _SinistreSaisieScreenState extends State<SinistreSaisieScreen> {
     ];
     if (erreurs.isNotEmpty) return afficherMessage(context, erreurs.first, erreur: true);
     setState(() => _envoi = true);
-    final donnees = context.read<DonneesProvider>();
-    final ok = await envoyerSaisie(context, succes: 'Déclaration envoyée au gestionnaire', () async {
-      await mobileService.envoyer(Saisie.sinistres, {
+    final ok = await envoyerSaisie(context, Saisie.sinistres, {
         'vehicule': _vehicule!.id,
         'type_sinistre': _type,
         'date_sinistre': dateApi(_quand),
@@ -122,14 +120,13 @@ class _SinistreSaisieScreenState extends State<SinistreSaisieScreen> {
         if (_position != null) 'longitude': _position!.longitude.toStringAsFixed(6),
         'tiers_immatriculation': _tiers.text.trim().toUpperCase(),
         'description': _description.text.trim(),
-      }, fichiers: _fichiers);
-    });
+      }, fichiers: _fichiers,
+        titre: _vehicule!.immatriculation,
+        detail: 'Sinistre · ${jourHeure(_quand)}',
+        succes: 'Déclaration envoyée au gestionnaire');
     if (!mounted) return;
     setState(() => _envoi = false);
-    if (ok) {
-      donnees.saisieEnregistree(Saisie.sinistres);
-      Navigator.pop(context, true);
-    }
+    if (ok) Navigator.pop(context, true);
   }
 
   @override

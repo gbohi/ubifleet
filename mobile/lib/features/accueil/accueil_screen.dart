@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../core/format.dart';
 import '../../shared/providers/auth_provider.dart';
 import '../../shared/providers/donnees_provider.dart';
+import '../../shared/providers/envois_provider.dart';
 import '../../shared/theme/app_theme.dart';
 import '../../shared/widgets/liste_saisies.dart';
 import '../carburant/carburant_screen.dart';
@@ -23,6 +24,7 @@ class AccueilScreen extends StatelessWidget {
   Future<void> _menuCompte(BuildContext context) async {
     final auth = context.read<AuthProvider>();
     final user = auth.user;
+    final enAttente = context.read<EnvoisProvider>().envois.length;
     final deconnecter = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
@@ -39,6 +41,17 @@ class AccueilScreen extends StatelessWidget {
                   .whereType<String>()
                   .join(' · ')),
             ),
+            if (enAttente > 0)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                    enAttente > 1
+                        ? '$enAttente saisies pas encore envoyées : elles resteront sur ce téléphone '
+                            'et partiront à votre prochaine connexion.'
+                        : "Une saisie pas encore envoyée : elle restera sur ce téléphone "
+                            'et partira à votre prochaine connexion.',
+                    style: const TextStyle(fontSize: 13, color: AppColors.orangeTexte)),
+              ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(

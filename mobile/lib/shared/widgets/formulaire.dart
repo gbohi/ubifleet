@@ -10,10 +10,13 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import '../../core/api/api_client.dart';
 import '../../core/format.dart';
 import '../../core/services/mobile_service.dart';
 import '../models/mobile.dart';
+import '../providers/donnees_provider.dart';
+import '../providers/envois_provider.dart';
 import '../theme/app_theme.dart';
 
 // ── Textes ───────────────────────────────────────────────────────────────
@@ -691,26 +694,45 @@ class BoutonEnvoi extends StatelessWidget {
       );
 }
 
-void afficherMessage(BuildContext context, String message, {bool erreur = false}) {
+void afficherMessage(BuildContext context, String message, {bool erreur = false, Color? couleur}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
       content: Text(message),
       behavior: SnackBarBehavior.floating,
-      backgroundColor: erreur ? AppColors.rouge : AppColors.vertTexte,
+      backgroundColor: couleur ?? (erreur ? AppColors.rouge : AppColors.vertTexte),
     ));
 }
 
 /// Envoie une saisie ; affiche l'erreur du serveur si elle est refusée.
-/// Renvoie vrai si l'envoi a réussi.
+/// Sans réseau (mode hors ligne activé sur le web), la saisie est gardée sur
+/// le téléphone et partira d'elle-même. Renvoie vrai si elle est envoyée ou
+/// gardée : le formulaire peut se fermer.
+///
+/// [titre] et [detail] : ce qu'affichent les listes tant qu'elle attend.
 Future<bool> envoyerSaisie(
   BuildContext context,
-  Future<void> Function() envoi, {
+  Saisie saisie,
+  Map<String, dynamic> champs, {
+  Map<String, String> fichiersUniques = const {},
+  List<String> fichiers = const [],
+  required String titre,
+  String detail = '',
   required String succes,
 }) async {
+  final envois = context.read<EnvoisProvider>();
+  final donnees = context.read<DonneesProvider>();
   try {
-    await envoi();
-    if (context.mounted) afficherMessage(context, succes);
+    final r = await envois.soumettre(saisie, champs,
+        fichiersUniques: fichiersUniques, fichiers: fichiers, titre: titre, detail: detail);
+    if (r == ResultatEnvoi.envoye) {
+      donnees.saisieEnregistree(saisie);
+      if (context.mounted) afficherMessage(context, succes);
+    } else if (context.mounted) {
+      afficherMessage(context,
+          "Pas de réseau : saisie gardée sur le téléphone. Elle partira d'elle-même dès le retour du réseau.",
+          couleur: AppColors.marine);
+    }
     return true;
   } catch (e) {
     if (context.mounted) {
@@ -718,6 +740,28 @@ Future<bool> envoyerSaisie(
     }
     return false;
   }
+}
+
+/// Contexte lu sans réseau : prévenir que le serveur vérifiera à l'envoi.
+class AvisHorsLigne extends StatelessWidget {
+  const AvisHorsLigne({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(color: AppColors.marineClair, borderRadius: BorderRadius.circular(14)),
+        child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(Icons.wifi_off_rounded, size: 18, color: AppColors.marine),
+          SizedBox(width: 8),
+          Expanded(
+            child: Text(
+                "Hors ligne : compteur, prix et tournée viennent de la dernière connexion. "
+                "Le serveur vérifiera tout à l'envoi.",
+                style: TextStyle(fontSize: 12.5, color: AppColors.marine, height: 1.35)),
+          ),
+        ]),
+      );
 }
 
 /// Contexte du véhicule (compteur, prix, tournée) avec gestion d'erreur.

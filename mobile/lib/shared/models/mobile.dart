@@ -11,12 +11,16 @@ class VehiculeCourt {
   final String immatriculation;
   final int kilometrage;
 
-  const VehiculeCourt({required this.id, required this.immatriculation, this.kilometrage = 0});
+  /// Connu seulement dans la liste gardée pour le mode hors ligne
+  final String? typeCarburant;
+
+  const VehiculeCourt({required this.id, required this.immatriculation, this.kilometrage = 0, this.typeCarburant});
 
   factory VehiculeCourt.fromJson(Map<String, dynamic> j) => VehiculeCourt(
         id: '${j['id']}',
         immatriculation: '${j['immatriculation'] ?? ''}',
         kilometrage: _entier(j['kilometrage_actuel']) ?? 0,
+        typeCarburant: j['type_carburant'] as String?,
       );
 
   @override
@@ -41,9 +45,12 @@ class ContexteVehicule {
   final double? prixLitre;
   final TourneeEnCours? tourneeEnCours;
 
-  const ContexteVehicule({required this.vehicule, this.prixLitre, this.tourneeEnCours});
+  /// Sans réseau : données gardées sur le téléphone, peut-être plus à jour
+  final bool horsLigne;
 
-  factory ContexteVehicule.fromJson(Map<String, dynamic> j) {
+  const ContexteVehicule({required this.vehicule, this.prixLitre, this.tourneeEnCours, this.horsLigne = false});
+
+  factory ContexteVehicule.fromJson(Map<String, dynamic> j, {bool horsLigne = false}) {
     final te = j['tournee_en_cours'];
     return ContexteVehicule(
       vehicule: VehiculeCourt.fromJson(j),
@@ -56,6 +63,7 @@ class ContexteVehicule {
               agenceCode: te['agence_code'] as String?,
             )
           : null,
+      horsLigne: horsLigne,
     );
   }
 }
@@ -108,7 +116,11 @@ class Referentiels {
   final List<Choix> typesControle;
   final List<ElementControle> elementsControle;
 
+  /// Prix du litre du jour par carburant (affiché sans réseau)
+  final Map<String, double> prixCarburant;
+
   const Referentiels({
+    this.prixCarburant = const {},
     this.typesReleve = const [],
     this.typesPrise = const [],
     this.tournees = const [],
@@ -121,6 +133,10 @@ class Referentiels {
   });
 
   factory Referentiels.fromJson(Map<String, dynamic> j) => Referentiels(
+        prixCarburant: {
+          for (final e in ((j['prix_carburant'] as Map?) ?? const {}).entries)
+            if (_decimal(e.value) != null) '${e.key}': _decimal(e.value)!,
+        },
         typesReleve: Choix.liste(j['types_releve']),
         typesPrise: Choix.liste(j['types_prise']),
         tournees: [

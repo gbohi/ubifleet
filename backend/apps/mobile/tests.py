@@ -242,3 +242,65 @@ class ApiMobileTests(UtilisateursMixin, APITestCase):
         r = self.client.post(URL + 'controles/', donnees, format='multipart')
         self.assertEqual(r.status_code, 400)
         self.assertEqual(FicheControle.objects.count(), 1)
+
+    # ── Mode hors ligne ─────────────────────────────────────────────────
+
+    def _prise(self, km, date=None, **entetes):
+        return self.client.post(URL + 'prises/', {
+            'vehicule': str(self.v.id), 'type_mouvement': 'course', 'date_plein': str(date or self.aujourdhui),
+            'heure_plein': '09:00', 'volume_litres': '20', 'kilometrage_releve': km}, **entetes)
+
+    def test_config_hors_ligne_dans_accueil_et_reglage_web(self):
+        from apps.parametrage.models import Parametre
+        r = self.client.get(URL + 'accueil/')
+        self.assertEqual(r.data['config'], {'hors_ligne': False, 'hors_ligne_jours': 3})
+        # Réglage depuis la page Paramètres du web
+        self.client.force_authenticate(self.super_admin)
+        r = self.client.post('/api/v1/parametrage/bulk_update/', [
+            {'cle': 'mobile_hors_ligne', 'valeur': 1}, {'cle': 'mobile_hors_ligne_jours', 'valeur': 5}],
+            format='json')
+        self.assertEqual(r.status_code, 200, r.data)
+        self.assertEqual(Parametre.objects.get(cle='mobile_hors_ligne').categorie, 'general')
+        for item in ({'cle': 'mobile_hors_ligne', 'valeur': 2}, {'cle': 'mobile_hors_ligne_jours', 'valeur': 0},
+                     {'cle': 'mobile_hors_ligne_jours', 'valeur': 31}):
+            r = self.client.post('/api/v1/parametrage/bulk_update/', [item], format='json')
+            self.assertEqual(r.status_code, 400, item)
+        self.client.force_authenticate(self.chauffeur)
+        r = self.client.get(URL + 'accueil/')
+        self.assertEqual(r.data['config'], {'hors_ligne': True, 'hors_ligne_jours': 5})
+        # Données pour travailler sans réseau : tous les véhicules, prix du jour
+        r = self.client.get(URL + 'vehicules/', {'tous': '1'})
+        self.assertEqual([(v['immatriculation'], v['type_carburant']) for v in r.data],
+                         [('1111 AB 01', 'diesel'), ('4521 JK 01', 'gasoil')])
+        self.assertEqual(self.client.get(URL + 'referentiels/').data['prix_carburant']['gasoil'], '700.00')
+
+    def test_meme_envoi_recu_deux_fois_une_seule_saisie(self):
+        import uuid
+        cle = str(uuid.uuid4())
+        r1 = self._prise(1100, HTTP_X_CLE_ENVOI=cle)
+        self.assertEqual(r1.status_code, 201, r1.data)
+        r2 = self._prise(1100, HTTP_X_CLE_ENVOI=cle)
+        self.assertEqual((r2.status_code, r2.data['id'], r2['X-Deja-Recu']), (200, r1.data['id'], '1'))
+        self.assertEqual(PleinsCarburant.objects.count(), 1)
+        # Clé d'un autre compte : jamais la saisie d'autrui
+        self.client.force_authenticate(self.gestionnaire)
+        r3 = self._prise(1200, HTTP_X_CLE_ENVOI=cle)
+        self.assertNotEqual(r3.status_code, 200)
+        self.assertEqual(PleinsCarburant.objects.count(), 1)
+        self.client.force_authenticate(self.chauffeur)
+        self.assertEqual(self._prise(1100, HTTP_X_CLE_ENVOI='pas-une-cle').status_code, 400)
+
+    def test_saisie_hors_ligne_fenetre_a_la_date_du_telephone(self):
+        from apps.parametrage.models import Parametre
+        Parametre.objects.create(cle='fenetre_saisie_carburant_jours', valeur='1', type_valeur='int')
+        hier = self.aujourdhui - datetime.timedelta(days=1)
+        # Sans date de saisie : hier est hors fenêtre
+        self.assertEqual(self._prise(1100, hier).status_code, 400)
+        # Saisie faite hier sur le téléphone, envoyée aujourd'hui : acceptée
+        saisie_le = (timezone.now() - datetime.timedelta(days=1)).isoformat()
+        r = self._prise(1100, hier, HTTP_X_SAISIE_LE=saisie_le)
+        self.assertEqual(r.status_code, 201, r.data)
+        # Au-delà du délai du mode hors ligne (3 jours par défaut) : fenêtre normale
+        avant = (timezone.now() - datetime.timedelta(days=4)).isoformat()
+        r = self._prise(1150, self.aujourdhui - datetime.timedelta(days=4), HTTP_X_SAISIE_LE=avant)
+        self.assertEqual(r.status_code, 400)

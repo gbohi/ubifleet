@@ -5,6 +5,7 @@
 
 import 'package:flutter/foundation.dart';
 import '../../core/api/api_client.dart';
+import '../../core/services/hors_ligne.dart';
 import '../../core/services/mobile_service.dart';
 import '../models/mobile.dart';
 
@@ -38,6 +39,10 @@ class DonneesProvider extends ChangeNotifier {
       final resultats = await Future.wait([_service.accueil(), _service.referentiels()]);
       _accueil = resultats[0] as Accueil;
       _referentiels = resultats[1] as Referentiels;
+      // Mode hors ligne : liste des véhicules gardée pour chercher sans réseau
+      if (horsLigne.autorise && !horsLigne.deconnecte) {
+        _service.garderVehicules().catchError((_) {});
+      }
     } catch (e) {
       _erreur = messageErreurApi(e) ?? 'Impossible de charger les données.';
     } finally {

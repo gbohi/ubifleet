@@ -1,5 +1,6 @@
 // Faux service mobile : données fixes, envois enregistrés pour vérification.
 
+import 'package:dio/dio.dart';
 import 'package:ubifleet/core/services/mobile_service.dart';
 import 'package:ubifleet/shared/models/mobile.dart';
 
@@ -10,12 +11,30 @@ class Envoi {
   final Map<String, dynamic> champs;
   final Map<String, String> fichiersUniques;
   final List<String> fichiers;
-  Envoi(this.saisie, this.champs, this.fichiersUniques, this.fichiers);
+  final String? cle;
+  final DateTime? saisieLe;
+  Envoi(this.saisie, this.champs, this.fichiersUniques, this.fichiers, {this.cle, this.saisieLe});
+}
+
+/// Erreur d'un appel sans réseau
+DioException coupure() => DioException(
+    requestOptions: RequestOptions(path: '/'), type: DioExceptionType.connectionError);
+
+/// Refus du serveur (400) avec un message
+DioException refus(String message) {
+  final options = RequestOptions(path: '/');
+  return DioException(
+      requestOptions: options,
+      type: DioExceptionType.badResponse,
+      response: Response(requestOptions: options, statusCode: 400, data: {'detail': message}));
 }
 
 class FauxService extends MobileService {
   final envois = <Envoi>[];
   TourneeEnCours? tourneeEnCours;
+
+  /// Réponse des prochains envois : null = accepté, sinon l'erreur levée
+  Object? Function(Envoi envoi)? reponse;
 
   @override
   Future<Accueil> accueil() async => const Accueil(
@@ -69,8 +88,17 @@ class FauxService extends MobileService {
 
   @override
   Future<Map<String, dynamic>> envoyer(Saisie saisie, Map<String, dynamic> champs,
-      {Map<String, String> fichiersUniques = const {}, List<String> fichiers = const []}) async {
-    envois.add(Envoi(saisie, champs, fichiersUniques, fichiers));
+      {Map<String, String> fichiersUniques = const {},
+      List<String> fichiers = const [],
+      String? cle,
+      DateTime? saisieLe}) async {
+    final envoi = Envoi(saisie, champs, fichiersUniques, fichiers, cle: cle, saisieLe: saisieLe);
+    final erreur = reponse?.call(envoi);
+    if (erreur != null) throw erreur;
+    envois.add(envoi);
     return {'id': 'nouveau'};
   }
+
+  @override
+  Future<void> garderVehicules() async {}
 }

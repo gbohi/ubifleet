@@ -112,9 +112,7 @@ class _ReleveSaisieScreenState extends State<ReleveSaisieScreen> {
     ];
     if (erreurs.isNotEmpty) return afficherMessage(context, erreurs.first, erreur: true);
     setState(() => _envoi = true);
-    final donnees = context.read<DonneesProvider>();
-    final ok = await envoyerSaisie(context, succes: 'Relevé enregistré', () async {
-      await mobileService.envoyer(Saisie.releves, {
+    final ok = await envoyerSaisie(context, Saisie.releves, {
         'vehicule': _vehicule!.id,
         'type_mouvement': _type,
         if (_typeTournee) 'tournee': _contexte?.tourneeEnCours?.tournee ?? _tournee?.id,
@@ -122,14 +120,13 @@ class _ReleveSaisieScreenState extends State<ReleveSaisieScreen> {
         'date_releve': dateApi(_quand),
         'heure_releve': heureApi(_quand),
         'notes': _notes.text.trim(),
-      }, fichiersUniques: {'photo_tableau_bord': ?_photo});
-    });
+      }, fichiersUniques: {'photo_tableau_bord': ?_photo},
+        titre: _vehicule!.immatriculation,
+        detail: 'Relevé · ${km(_kmSaisi)} · ${jourHeure(_quand)}',
+        succes: 'Relevé enregistré');
     if (!mounted) return;
     setState(() => _envoi = false);
-    if (ok) {
-      donnees.saisieEnregistree(Saisie.releves);
-      Navigator.pop(context, true);
-    }
+    if (ok) Navigator.pop(context, true);
   }
 
   @override
@@ -148,6 +145,7 @@ class _ReleveSaisieScreenState extends State<ReleveSaisieScreen> {
         ),
         const Libelle('Véhicule'),
         ChampVehicule(valeur: _vehicule, onChanged: _changerVehicule),
+        if (_contexte?.horsLigne == true) const AvisHorsLigne(),
         if (_typeTournee) ...[
           const Libelle('Tournée'),
           if (te != null)

@@ -137,9 +137,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
     ];
     if (erreurs.isNotEmpty) return afficherMessage(context, erreurs.first, erreur: true);
     setState(() => _envoi = true);
-    final donnees = context.read<DonneesProvider>();
-    final ok = await envoyerSaisie(context, succes: 'Prise de carburant enregistrée', () async {
-      await mobileService.envoyer(Saisie.prises, {
+    final ok = await envoyerSaisie(context, Saisie.prises, {
         'vehicule': _vehicule!.id,
         'type_mouvement': _type,
         if (_type == 'tournee') 'tournee': te?.tournee ?? _tournee?.id,
@@ -150,14 +148,13 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
         'mode_paiement': _paiement,
         'station': _station?.id,
         'notes': _notes.text.trim(),
-      }, fichiersUniques: {'photo_bon': ?_ticket});
-    });
+      }, fichiersUniques: {'photo_bon': ?_ticket},
+        titre: _vehicule!.immatriculation,
+        detail: 'Prise de carburant · ${litres(_volume)} · ${jourHeure(_quand)}',
+        succes: 'Prise de carburant enregistrée');
     if (!mounted) return;
     setState(() => _envoi = false);
-    if (ok) {
-      donnees.saisieEnregistree(Saisie.prises);
-      Navigator.pop(context, true);
-    }
+    if (ok) Navigator.pop(context, true);
   }
 
   @override
@@ -171,6 +168,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
         const Libelle('Véhicule'),
         ChampVehicule(valeur: _vehicule, onChanged: _changerVehicule),
+        if (_contexte?.horsLigne == true) const AvisHorsLigne(),
         if (te != null)
           Aide('Tournée ${te.libelle} en cours : la prise lui est rattachée automatiquement.',
               icone: Icons.route_rounded, couleur: AppColors.marine)

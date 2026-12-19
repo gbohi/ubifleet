@@ -9,6 +9,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'core/services/hors_ligne.dart';
 import 'core/services/notification_service.dart';
 import 'features/auth/login_screen.dart';
 import 'features/main_shell.dart';
@@ -16,6 +17,7 @@ import 'features/splash/splash_screen.dart';
 import 'firebase_options.dart';
 import 'shared/providers/auth_provider.dart';
 import 'shared/providers/donnees_provider.dart';
+import 'shared/providers/envois_provider.dart';
 import 'shared/theme/app_theme.dart';
 
 /// Navigation sans contexte (ouverture depuis une notification)
@@ -24,6 +26,10 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('fr_FR', null);
+  // Réglage du mode hors ligne gardé lors de la dernière connexion
+  try {
+    await horsLigne.charger();
+  } catch (_) {}
 
   // Firebase et les notifications ne bloquent jamais le démarrage
   // (projet pas encore configuré, services Google absents, réseau lent…)
@@ -57,6 +63,8 @@ class UbiFleetApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => DonneesProvider()),
+        ChangeNotifierProvider.value(value: horsLigne),
+        ChangeNotifierProvider(create: (_) => EnvoisProvider()),
       ],
       child: MaterialApp(
         navigatorKey: navigatorKey,
@@ -101,7 +109,7 @@ class _AuthGateState extends State<_AuthGate> {
     } catch (e) {
       debugPrint('⚠️ Restauration de session impossible : $e');
     }
-    if (etat == EtatSession.connecte) {
+    if (etat == EtatSession.connecte && !horsLigne.deconnecte) {
       notificationService.registerTokenAfterLogin();
     }
     if (!mounted) return;

@@ -214,8 +214,9 @@ class ApiClient {
       _dio.delete(path, data: data, queryParameters: params);
 
   /// Envoi de fichiers (photos du compteur, du ticket, d'un sinistre…)
-  Future<Response> postMultipart(String path, FormData data) =>
-      _dio.post(path, data: data);
+  Future<Response> postMultipart(String path, FormData data,
+          {Map<String, String>? headers}) =>
+      _dio.post(path, data: data, options: Options(headers: headers));
 }
 
 // Singleton

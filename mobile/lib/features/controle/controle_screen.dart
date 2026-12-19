@@ -74,6 +74,7 @@ class _ControleSaisieScreenState extends State<ControleSaisieScreen> {
   final Map<int, _Reponse> _reponses = {};
   final Map<String, String> _photos = {};
   VehiculeCourt? _vehicule;
+  ContexteVehicule? _contexte;
   String _type = 'depart';
   DateTime _quand = DateTime.now();
   bool _envoi = false;
@@ -98,11 +99,16 @@ class _ControleSaisieScreenState extends State<ControleSaisieScreen> {
   }
 
   Future<void> _changerVehicule(VehiculeCourt v) async {
-    setState(() => _vehicule = v);
+    setState(() {
+      _vehicule = v;
+      _contexte = null;
+    });
     final c = await chargerContexte(context, v);
-    if (mounted && c != null && _vehicule == v && _km.text.isEmpty) {
-      setState(() => _km.text = '${c.vehicule.kilometrage}');
-    }
+    if (!mounted || c == null || _vehicule != v) return;
+    setState(() {
+      _contexte = c;
+      if (_km.text.isEmpty) _km.text = '${c.vehicule.kilometrage}';
+    });
   }
 
   _Reponse _reponse(int id) => _reponses.putIfAbsent(id, _Reponse.new);
@@ -147,7 +153,6 @@ class _ControleSaisieScreenState extends State<ControleSaisieScreen> {
     }
 
     setState(() => _envoi = true);
-    final donnees = context.read<DonneesProvider>();
     final points = [
       for (final e in _reponses.entries)
         if (e.value.statut != null)
@@ -158,22 +163,20 @@ class _ControleSaisieScreenState extends State<ControleSaisieScreen> {
             'remarque': e.value.remarque.text.trim(),
           },
     ];
-    final ok = await envoyerSaisie(context, succes: 'Contrôle validé', () async {
-      await mobileService.envoyer(Saisie.controles, {
+    final ok = await envoyerSaisie(context, Saisie.controles, {
         'vehicule': _vehicule!.id,
         'type_controle': _type,
         'date_heure': dateHeureApi(_quand),
         'kilometrage': kmSaisi,
         'notes_generales': _notes.text.trim(),
         'points': jsonEncode(points),
-      }, fichiersUniques: {for (final p in _photos.entries) 'photo_${p.key}': p.value});
-    });
+      }, fichiersUniques: {for (final p in _photos.entries) 'photo_${p.key}': p.value},
+        titre: _vehicule!.immatriculation,
+        detail: 'Contrôle véhicule · ${jourHeure(_quand)}',
+        succes: 'Contrôle validé');
     if (!mounted) return;
     setState(() => _envoi = false);
-    if (ok) {
-      donnees.saisieEnregistree(Saisie.controles);
-      Navigator.pop(context, true);
-    }
+    if (ok) Navigator.pop(context, true);
   }
 
   @override
@@ -193,6 +196,7 @@ class _ControleSaisieScreenState extends State<ControleSaisieScreen> {
       body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
         const Libelle('Véhicule'),
         ChampVehicule(valeur: _vehicule, onChanged: _changerVehicule),
+        if (_contexte?.horsLigne == true) const AvisHorsLigne(),
         const Libelle('Type de contrôle'),
         Puces(options: ref.typesControle, valeur: _type, onChanged: (t) => setState(() => _type = t)),
         ChampDateHeure(valeur: _quand, onChanged: (d) => setState(() => _quand = d), joursPasses: 7),

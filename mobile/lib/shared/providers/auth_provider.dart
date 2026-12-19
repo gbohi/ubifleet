@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import '../../core/api/api_client.dart';
 import '../../core/services/auth_service.dart';
+import '../../core/services/hors_ligne.dart';
 import '../../core/services/notification_service.dart';
 import '../models/utilisateur.dart';
 
@@ -52,10 +53,22 @@ class AuthProvider extends ChangeNotifier {
         await authService.logout();
         return EtatSession.deconnecte;
       }
-      return EtatSession.horsLigne;
+      return _sansReseau();
     } catch (_) {
-      return EtatSession.horsLigne;
+      return _sansReseau();
     }
+  }
+
+  /// Serveur injoignable : avec le mode hors ligne, on ouvre l'application
+  /// sur le profil gardé ; sinon l'écran propose de réessayer.
+  Future<EtatSession> _sansReseau() async {
+    horsLigne.signalerReseau(disponible: false);
+    if (!horsLigne.autorise) return EtatSession.horsLigne;
+    final garde = await authService.profilGarde();
+    if (garde == null) return EtatSession.horsLigne;
+    _user = garde;
+    notifyListeners();
+    return EtatSession.connecte;
   }
 
   Future<bool> login(String identifiant, String motDePasse) async {

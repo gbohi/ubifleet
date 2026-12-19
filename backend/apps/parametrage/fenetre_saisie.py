@@ -12,6 +12,8 @@ Les dates futures sont toujours refusées. « Aujourd'hui » est la date du
 serveur (fuseau Africa/Abidjan), jamais celle de l'appareil de l'utilisateur.
 """
 
+import contextvars
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import date, timedelta
 from types import SimpleNamespace
@@ -61,10 +63,12 @@ class Fenetre:
     jours: int              # 0 = désactivée
     aujourdhui: date
     hors_delai: bool        # l'utilisateur peut saisir hors fenêtre
+    reference: date = None  # saisie hors ligne : date de la saisie sur le téléphone
 
     @property
     def date_min(self):
-        return self.aujourdhui - timedelta(days=self.jours - 1) if self.jours else None
+        debut = min(self.reference or self.aujourdhui, self.aujourdhui)
+        return debut - timedelta(days=self.jours - 1) if self.jours else None
 
     def dans_fenetre(self, d: date) -> bool:
         return self.date_min is None or self.date_min <= d <= self.aujourdhui
@@ -105,9 +109,24 @@ class Fenetre:
         }
 
 
+# Saisie faite hors ligne sur le téléphone puis envoyée plus tard : la fenêtre
+# est appréciée à la date de la saisie (bornée par le délai du mode hors ligne,
+# voir apps.mobile.reglages), jamais au-delà de la date du serveur.
+_date_reference = contextvars.ContextVar('fenetre_saisie_date_reference', default=None)
+
+
+@contextmanager
+def date_de_reference(d):
+    jeton = _date_reference.set(d)
+    try:
+        yield
+    finally:
+        _date_reference.reset(jeton)
+
+
 def fenetre(user, domaine: str) -> Fenetre:
     return Fenetre(domaine, nb_jours(domaine), timezone.localdate(),
-                   peut_saisir_hors_delai(user, domaine))
+                   peut_saisir_hors_delai(user, domaine), _date_reference.get())
 
 
 def tracer_hors_delai(user):

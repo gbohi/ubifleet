@@ -18,10 +18,11 @@ import { CircuitsValidationComponent } from './circuits-validation/circuits-vali
 import { ElementsControleComponent } from './elements-controle/elements-controle.component';
 import { PrixCarburantComponent } from './prix-carburant/prix-carburant.component';
 import { FenetreSaisieComponent } from './fenetre-saisie/fenetre-saisie.component';
+import { ApplicationMobileComponent } from './application-mobile/application-mobile.component';
 import { ReferentielSimpleComponent } from './referentiel-simple/referentiel-simple.component';
 
 export type Section =
-  | 'echeances' | 'saisie' | 'carburant' | 'stations'
+  | 'echeances' | 'saisie' | 'mobile' | 'carburant' | 'stations'
   | 'marques' | 'types_vehicule' | 'statuts' | 'affectations' | 'types_doc' | 'types_mouvement'
   | 'agences' | 'tournees'
   | 'types' | 'prestataires' | 'assureurs' | 'types_sinistre' | 'types_contrat' | 'categories_depense'
@@ -33,7 +34,7 @@ import { PaginationComponent, paginer } from '../../shared/pagination/pagination
 @Component({
   selector: 'ubi-parametres',
   standalone: true,
-  imports: [PaginationComponent, HubCartesComponent, ReactiveFormsModule, DecimalPipe, DatePipe, SeuilsComponent, CircuitsValidationComponent, ElementsControleComponent, PrixCarburantComponent, FenetreSaisieComponent, ReferentielSimpleComponent],
+  imports: [PaginationComponent, HubCartesComponent, ReactiveFormsModule, DecimalPipe, DatePipe, SeuilsComponent, CircuitsValidationComponent, ElementsControleComponent, PrixCarburantComponent, FenetreSaisieComponent, ApplicationMobileComponent, ReferentielSimpleComponent],
   templateUrl: './parametres.component.html',
   styleUrls: ['./parametres.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,6 +60,8 @@ export class ParametresComponent implements OnInit {
         description: "Seuils d'alerte : révision, pneus, documents, contrôle technique" },
       { cle: 'saisie', libelle: 'Fenêtre de saisie', icone: 'fas fa-calendar-check',
         description: 'Délai de saisie des relevés et prises, corrections tardives' },
+      { cle: 'mobile', libelle: 'Application mobile', icone: 'fas fa-mobile-alt',
+        description: 'Mode hors ligne de l’application des chauffeurs' },
     ]},
     { titre: 'Carburant', icone: 'fas fa-gas-pump', teinte: 'orange', cartes: [
       { cle: 'carburant', libelle: 'Prix & consommation', icone: 'fas fa-gas-pump',

@@ -3,6 +3,8 @@
 import 'package:dio/dio.dart';
 import '../api/api_client.dart';
 import '../config.dart';
+import 'mobile_service.dart' show prefixeCache;
+import 'stockage_local.dart';
 import '../../shared/models/utilisateur.dart';
 
 class AuthService {
@@ -23,7 +25,10 @@ class AuthService {
       res.data['refresh'] as String,
     );
     final user = res.data['user'];
-    if (user is Map<String, dynamic>) return AuthUser.fromJson(user);
+    if (user is Map<String, dynamic>) {
+      await _garderProfil(user);
+      return AuthUser.fromJson(user);
+    }
     try {
       return await me();
     } catch (_) {
@@ -35,7 +40,23 @@ class AuthService {
 
   Future<AuthUser> me() async {
     final res = await apiClient.get('/auth/me/');
-    return AuthUser.fromJson(res.data as Map<String, dynamic>);
+    final data = res.data as Map<String, dynamic>;
+    await _garderProfil(data);
+    return AuthUser.fromJson(data);
+  }
+
+  /// Profil gardé pour ouvrir l'application sans réseau (mode hors ligne)
+  static const _profil = '${prefixeCache}profil';
+
+  Future<void> _garderProfil(Map<String, dynamic> data) async {
+    try {
+      await stockageLocal.ecrire(_profil, data);
+    } catch (_) {}
+  }
+
+  Future<AuthUser?> profilGarde() async {
+    final data = await stockageLocal.lire(_profil);
+    return data is Map ? AuthUser.fromJson(Map<String, dynamic>.from(data)) : null;
   }
 
   Future<bool> isLoggedIn() => apiClient.hasToken();
@@ -53,6 +74,11 @@ class AuthService {
       // Hors ligne ou session déjà expirée : la déconnexion locale suffit.
     }
     await apiClient.logout();
+    // Données de l'agence gardées sur le téléphone ; les saisies en attente
+    // restent (rattachées au compte, envoyées à sa prochaine connexion).
+    try {
+      await stockageLocal.supprimerPrefixe(prefixeCache);
+    } catch (_) {}
   }
 }
 

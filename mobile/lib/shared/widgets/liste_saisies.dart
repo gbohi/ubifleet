@@ -7,7 +7,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../../core/api/api_client.dart';
 import '../../core/services/mobile_service.dart';
+import '../../features/envois/envois_screen.dart';
 import '../providers/donnees_provider.dart';
+import '../providers/envois_provider.dart';
 import '../theme/app_theme.dart';
 
 class ListeSaisies extends StatefulWidget {
@@ -80,7 +82,8 @@ class _ListeSaisiesState extends State<ListeSaisies> {
       });
     }
 
-    final vide = _elements.isEmpty && !_chargement && _erreur == null && _page > 0;
+    final enAttente = context.watch<EnvoisProvider>().pour(widget.saisie).isNotEmpty;
+    final vide = _elements.isEmpty && !enAttente && !_chargement && _erreur == null && _page > 0;
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         heroTag: widget.saisie.name,
@@ -111,6 +114,8 @@ class _ListeSaisiesState extends State<ListeSaisies> {
                         style: const TextStyle(fontSize: 14, color: AppColors.texteSecondaire)),
                   ),
                 const SizedBox(height: 16),
+                // Saisies faites sans réseau, pas encore reçues par le serveur
+                EnvoisDeLaListe(widget.saisie),
                 for (final e in _elements)
                   Padding(padding: const EdgeInsets.only(bottom: 10), child: widget.element(context, e)),
                 if (_chargement)

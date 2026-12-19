@@ -8,7 +8,10 @@ import 'package:ubifleet/core/api/api_client.dart';
 import 'package:ubifleet/features/auth/login_screen.dart';
 import 'package:ubifleet/features/main_shell.dart';
 import 'package:ubifleet/shared/models/utilisateur.dart';
+import 'package:ubifleet/core/services/hors_ligne.dart';
 import 'package:ubifleet/core/services/mobile_service.dart';
+import 'package:ubifleet/core/services/stockage_local.dart';
+import 'package:ubifleet/shared/providers/envois_provider.dart';
 import 'package:ubifleet/shared/providers/auth_provider.dart';
 import 'package:ubifleet/shared/providers/donnees_provider.dart';
 import 'package:ubifleet/shared/theme/app_theme.dart';
@@ -19,13 +22,19 @@ Widget _app(AuthProvider auth, Widget ecran) => MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: auth),
         ChangeNotifierProvider(create: (_) => DonneesProvider()),
+        ChangeNotifierProvider.value(value: horsLigne),
+        ChangeNotifierProvider(create: (_) => EnvoisProvider()),
       ],
       child: MaterialApp(theme: AppTheme.light(polices: false), home: ecran),
     );
 
 void main() {
   setUpAll(() => initializeDateFormatting('fr_FR', null));
-  setUp(() => mobileService = FauxService());
+  setUp(() {
+    mobileService = FauxService();
+    stockageLocal = StockageMemoire();
+    horsLigne.definirPourTest();
+  });
 
   group('AuthUser.fromJson (réponse /auth/me/ de UbiFleet)', () {
     test('lit le profil, le rôle et l’agence', () {

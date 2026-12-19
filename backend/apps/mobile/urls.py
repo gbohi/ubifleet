@@ -9,8 +9,8 @@ DETAIL = {'get': 'retrieve'}
 
 def saisies(prefixe, vue):
     return [
-        path(f'{prefixe}/', vue.as_view(LISTE)),
-        path(f'{prefixe}/<uuid:pk>/', vue.as_view(DETAIL)),
+        path(f'{prefixe}/', vue.as_view(LISTE, saisie=prefixe)),
+        path(f'{prefixe}/<uuid:pk>/', vue.as_view(DETAIL, saisie=prefixe)),
     ]
 
 

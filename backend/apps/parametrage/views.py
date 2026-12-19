@@ -85,6 +85,10 @@ class ParametreViewSet(viewsets.ModelViewSet):
         FENETRES = {fenetre_saisie.cle(d): 'carburant' if d == fenetre_saisie.CARBURANT else 'general'
                     for d in fenetre_saisie.DOMAINES}
         CONNUES.update(FENETRES)
+        # Application mobile : mode hors ligne (0/1) et délai d'envoi (jours)
+        from apps.mobile import reglages as mobile
+        CONNUES[mobile.CLE_HORS_LIGNE] = 'general'
+        CONNUES[mobile.CLE_HORS_LIGNE_JOURS] = 'general'
 
         valeurs, erreurs = {}, []
         for item in request.data:
@@ -97,7 +101,16 @@ class ParametreViewSet(viewsets.ModelViewSet):
                 except (TypeError, ValueError):
                     erreurs.append(f'« {k} » doit être un nombre.')
                     continue
-                if k in FENETRES:
+                if k == mobile.CLE_HORS_LIGNE:
+                    if v not in (0, 1):
+                        erreurs.append("Le mode hors ligne vaut 0 (désactivé) ou 1 (activé).")
+                        continue
+                elif k == mobile.CLE_HORS_LIGNE_JOURS:
+                    if not 1 <= v <= mobile.JOURS_MAX:
+                        erreurs.append(f"Le délai d'envoi des saisies hors ligne doit être compris "
+                                       f"entre 1 et {mobile.JOURS_MAX} jours.")
+                        continue
+                elif k in FENETRES:
                     if not 0 <= v <= fenetre_saisie.JOURS_MAX:
                         erreurs.append(f'La fenêtre de saisie doit être comprise entre 1 et '
                                        f'{fenetre_saisie.JOURS_MAX} jours (0 pour la désactiver).')

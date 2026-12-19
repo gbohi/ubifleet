@@ -99,22 +99,19 @@ class _SignalementScreenState extends State<SignalementScreen> {
     ];
     if (erreurs.isNotEmpty) return afficherMessage(context, erreurs.first, erreur: true);
     setState(() => _envoi = true);
-    final donnees = context.read<DonneesProvider>();
-    final ok = await envoyerSaisie(context, succes: 'Problème signalé au gestionnaire', () async {
-      await mobileService.envoyer(Saisie.signalements, {
+    final ok = await envoyerSaisie(context, Saisie.signalements, {
         'vehicule': _vehicule!.id,
         'constate_le': dateHeureApi(_quand),
         'zone_probleme': _zone,
         'etat_roulage': _etat,
         'description': _description.text.trim(),
-      }, fichiers: _fichiers);
-    });
+      }, fichiers: _fichiers,
+        titre: _vehicule!.immatriculation,
+        detail: 'Problème signalé · ${jourHeure(_quand)}',
+        succes: 'Problème signalé au gestionnaire');
     if (!mounted) return;
     setState(() => _envoi = false);
-    if (ok) {
-      donnees.saisieEnregistree(Saisie.signalements);
-      Navigator.pop(context, true);
-    }
+    if (ok) Navigator.pop(context, true);
   }
 
   @override

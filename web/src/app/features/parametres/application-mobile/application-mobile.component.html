@@ -1,0 +1,86 @@
+<!-- UbiFleet — Paramètres › Application mobile -->
+<section class="p-panel">
+  <div class="p-head">
+    <div>
+      <h2>Application mobile</h2>
+      <p>
+        Réglages de l'application des chauffeurs (relevés, prises de carburant, sinistres, signalements,
+        contrôles véhicule).
+      </p>
+      <div class="p-used-in">
+        <span class="p-chip">Utilisé dans : Application mobile</span>
+      </div>
+    </div>
+  </div>
+
+  @if (notice(); as n) {
+    <div class="p-notice" [class]="n.type">
+      <i [class]="n.type === 'ok' ? 'fas fa-check-circle' : 'fas fa-exclamation-triangle'"></i>
+      {{ n.texte }}
+      <button class="p-notice-close" (click)="notice.set(null)" aria-label="Fermer"><i class="fas fa-times"></i></button>
+    </div>
+  }
+
+  @if (chargement()) {
+    <div class="p-empty"><i class="fas fa-circle-notch fa-spin"></i></div>
+  } @else {
+    <div class="fs-body">
+      <div class="fs-carte" [class.modifie]="modifiees().length > 0" [class.erreur]="actif() && joursInvalide()">
+        <div class="fs-entete">
+          <span class="fs-titre"><i class="fas fa-wifi"></i> Mode hors ligne</span>
+          <label class="fs-activer">
+            <span>{{ actif() ? 'Activé' : 'Désactivé' }}</span>
+            <button type="button" class="p-toggle" [class.on]="actif()" [disabled]="!ecriture()"
+                    (click)="actif.set(!actif())" aria-label="Activer le mode hors ligne"></button>
+          </label>
+        </div>
+
+        @if (actif()) {
+          <label class="fs-saisie">
+            Délai d'envoi des saisies faites sans réseau
+            <input type="number" min="1" [max]="joursMax" step="1" [value]="jours() > 0 ? jours() : ''"
+                   [disabled]="!ecriture()" (input)="saisirJours($event)" />
+            <span class="unite">jour{{ jours() > 1 ? 's' : '' }}</span>
+          </label>
+          @if (joursInvalide()) {
+            <div class="fs-erreur"><i class="fas fa-exclamation-circle"></i>
+              Indiquez un nombre entier de 1 à {{ joursMax }}.</div>
+          }
+        }
+
+        <ul class="am-points">
+          @if (actif()) {
+            <li><i class="fas fa-check"></i> Sans réseau, le chauffeur ouvre l'application et saisit normalement ;
+              ses saisies restent sur le téléphone, marquées « En attente d'envoi ».</li>
+            <li><i class="fas fa-check"></i> Elles partent d'elles-mêmes dès que le réseau revient, sans doublon même
+              si l'envoi est interrompu.</li>
+            <li><i class="fas fa-check"></i> Pendant {{ jours() > 0 ? jours() : '…' }} jour{{ jours() > 1 ? 's' : '' }},
+              la fenêtre de saisie est appréciée à la date où la saisie a été faite sur le téléphone, pas à celle de
+              l'envoi.</li>
+            <li><i class="fas fa-info-circle"></i> Les contrôles (kilométrage, prix du litre, tournée…) ont lieu à
+              l'envoi : une saisie refusée reste sur le téléphone avec le motif, pour être corrigée ou supprimée.</li>
+          } @else {
+            <li><i class="fas fa-times"></i> Le réseau est nécessaire pour ouvrir l'application et envoyer une saisie.</li>
+            <li><i class="fas fa-info-circle"></i> Les saisies déjà en attente sur un téléphone seront tout de même
+              envoyées au retour du réseau.</li>
+          }
+        </ul>
+      </div>
+
+      @if (ecriture() && modifiees().length) {
+        <div class="barre-enregistrement">
+          <span class="pastille"></span>
+          {{ modifiees().length }} modification{{ modifiees().length > 1 ? 's' : '' }} non enregistrée{{ modifiees().length > 1 ? 's' : '' }}
+          <div class="p-actions">
+            <button type="button" class="btn btn-outline btn-sm btn-clair" (click)="annuler()">Annuler</button>
+            <button type="button" class="btn btn-green btn-sm" (click)="enregistrer()"
+                    [disabled]="(actif() && joursInvalide()) || enregistrement()">
+              @if (enregistrement()) { <i class="fas fa-circle-notch fa-spin"></i> } @else { <i class="fas fa-save"></i> }
+              Enregistrer
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>

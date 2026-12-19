@@ -61,4 +61,23 @@ Sans ce fichier, la version release est signée avec la clé de debug.
 
 - **HTTPS** : le HTTP en clair est autorisé temporairement pour 10.30.2.118 (`android/app/src/main/res/xml/network_security_config.xml` et `NSAllowsLocalNetworking` dans `ios/Runner/Info.plist`). À retirer dès que le serveur est en HTTPS.
 - **Jeton de notification** : l'appli envoie le jeton à `/appareils/`, qui n'existe pas encore côté backend (l'échec est ignoré).
-- **Hors ligne** : une saisie faite sans réseau n'est pas encore mise en attente ; l'application affiche l'erreur et le chauffeur doit renvoyer.
+
+## Mode hors ligne
+
+Activé ou non sur le web : **Paramètres › Règles & seuils › Application mobile**
+(`mobile_hors_ligne`, délai d'envoi `mobile_hors_ligne_jours`, 3 jours par défaut).
+Le réglage arrive avec `/mobile/accueil/` (`config`) et reste sur le téléphone.
+
+- Activé : l'application s'ouvre sans réseau (profil, accueil, listes paramétrables,
+  véhicules, prix du jour et dernières saisies gardés à la dernière connexion).
+  Une saisie faite sans réseau est gardée sur le téléphone (photos copiées) et part
+  d'elle-même au retour du réseau (toutes les 45 s, au retour dans l'application,
+  ou « Tout envoyer maintenant »).
+- Chaque saisie porte une clé unique (`X-Cle-Envoi`) : renvoyée, elle n'est créée
+  qu'une fois. `X-Saisie-Le` : dans le délai d'envoi, la fenêtre de saisie est
+  appréciée à la date de la saisie sur le téléphone.
+- Une saisie refusée par le serveur reste sur le téléphone avec le motif
+  (écran « Saisies en attente » : renvoyer ou supprimer).
+- La file appartient au compte qui l'a remplie ; elle survit à la déconnexion.
+- Désactivé : le réseau est nécessaire ; les saisies déjà en attente partent quand même.
+

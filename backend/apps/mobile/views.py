@@ -9,10 +9,12 @@ Le cloisonnement par agence s'applique comme sur le web (véhicules de son agenc
 """
 
 import json
+import uuid
 from datetime import timedelta
 from decimal import Decimal
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.utils.dateparse import parse_datetime
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import serializers, status, viewsets
@@ -34,11 +36,15 @@ from apps.core.agences import filtrer_par_agence, voit_toutes_agences
 from apps.entretien.models import DocumentIntervention, Intervention, TypeIntervention
 from apps.entretien.serializers import InterventionSerializer
 from apps.entretien.views import InterventionViewSet
+from apps.parametrage.fenetre_saisie import date_de_reference
 from apps.parametrage.models import Tournee, TypeMouvement, TypeSinistre
 from apps.sinistres.models import PieceJointeSinistre, Sinistre
 from apps.sinistres.views import SinistreViewSet
 from apps.vehicules.models import AffectationVehicule, ReleveKilometrage, Vehicule
 from apps.vehicules.views import ReleveKilometrageViewSet
+
+from . import reglages
+from .models import EnvoiMobile
 
 NOM_TYPE_SIGNALEMENT = 'Signalement chauffeur'
 PRIORITE_PAR_ETAT = {
@@ -68,9 +74,12 @@ def vehicules_visibles(user):
     return filtrer_par_agence(Vehicule.objects.filter(is_active=True), user)
 
 
-def _vehicule_court(v):
-    return {'id': str(v.id), 'immatriculation': v.immatriculation,
-            'kilometrage_actuel': v.kilometrage_actuel}
+def _vehicule_court(v, complet=False):
+    d = {'id': str(v.id), 'immatriculation': v.immatriculation,
+         'kilometrage_actuel': v.kilometrage_actuel}
+    if complet:
+        d['type_carburant'] = v.type_carburant
+    return d
 
 
 def vehicule_habituel(user, chauffeur):
@@ -102,6 +111,7 @@ def accueil(request):
     debut_mois = timezone.localdate().replace(day=1)
     mes = Q(created_by=user) | (Q(chauffeur=c) if c else Q(pk__in=[]))
     return Response({
+        'config': reglages.config(),
         'chauffeur': {'id': str(c.id), 'matricule': c.matricule, 'nom_complet': c.nom_complet} if c else None,
         'vehicule': _vehicule_court(v) if v else None,
         'compteurs': {
@@ -119,12 +129,15 @@ def accueil(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def vehicules(request):
-    """Recherche d'un véhicule par immatriculation (30 résultats au plus)."""
+    """Recherche d'un véhicule par immatriculation (30 résultats au plus).
+    `?tous=1` : tous les véhicules visibles, pour la recherche sans réseau."""
     qs = vehicules_visibles(request.user)
     q = (request.query_params.get('search') or '').strip()
     if q:
         qs = qs.filter(immatriculation__icontains=q)
-    return Response([_vehicule_court(v) for v in qs.order_by('immatriculation')[:30]])
+    tous = request.query_params.get('tous') == '1'
+    qs = qs.order_by('immatriculation')
+    return Response([_vehicule_court(v, complet=tous) for v in (qs[:5000] if tous else qs[:30])])
 
 
 @api_view(['GET'])
@@ -157,7 +170,12 @@ def referentiels(request):
     if not voit_toutes_agences(user):
         stations = stations.filter(Q(agence__isnull=True) | Q(agence_id=user.agence_id))
     elements = ElementControle.objects.filter(actif=True).order_by('categorie', 'ordre', 'nom')
+    aujourdhui = timezone.localdate()
+    carburants = set(PrixCarburant.objects.values_list('type_carburant', flat=True))
+    prix = {t: PrixCarburant.en_vigueur(t, aujourdhui) for t in carburants}
     return Response({
+        # Prix du jour par carburant : affiché sans réseau (le serveur l'impose à l'envoi)
+        'prix_carburant': {t: str(p.prix) for t, p in prix.items() if p},
         'types_releve': [{'code': t.code, 'libelle': t.libelle} for t in types if t.pour_releves],
         'types_prise': [{'code': t.code, 'libelle': t.libelle} for t in types if t.pour_prises],
         'tournees': [{'id': t.id, 'code': t.code, 'libelle': t.libelle, 'agence_code': t.agence.code}
@@ -177,10 +195,39 @@ def referentiels(request):
 
 # ── Saisies : mixin commun ───────────────────────────────────────────────
 
+def _cle_envoi(request):
+    brut = request.headers.get('X-Cle-Envoi')
+    if not brut:
+        return None
+    try:
+        return uuid.UUID(brut)
+    except ValueError:
+        raise ValidationError({'detail': "Clé d'envoi invalide."})
+
+
+def _saisie_le(request):
+    """Date de la saisie sur le téléphone (en-tête `X-Saisie-Le`, ISO 8601),
+    retenue seulement dans le délai du mode hors ligne."""
+    brut = request.headers.get('X-Saisie-Le')
+    d = parse_datetime(brut) if brut else None
+    if d is None:
+        return None
+    if timezone.is_naive(d):
+        d = timezone.make_aware(d)
+    maintenant = timezone.now()
+    if d > maintenant + timedelta(minutes=5) or d < maintenant - timedelta(days=reglages.hors_ligne_jours()):
+        return None
+    return d
+
+
 class MesSaisiesMixin:
-    """À placer avant la vue du web. Liste, détail et création seulement."""
+    """À placer avant la vue du web. Liste, détail et création seulement.
+
+    Création : les vues filles surchargent `creer` (et non `create`), qui
+    s'exécute dans une transaction avec l'anti-doublon des envois mobiles."""
     http_method_names = ['get', 'post', 'head', 'options']
     champ_chauffeur = 'chauffeur'
+    saisie = ''          # préfixe d'URL (renseigné par urls.py)
 
     def get_permissions(self):
         return [IsAuthenticated()]
@@ -208,6 +255,46 @@ class MesSaisiesMixin:
     def perform_create(self, serializer):
         serializer.validated_data[self.champ_chauffeur] = chauffeur_de(self.request.user)
         super().perform_create(serializer)
+
+    def _deja_recue(self, request, cle):
+        envoi = EnvoiMobile.objects.filter(cle=cle, user=request.user).first()
+        if envoi is None:
+            return None
+        obj = self.get_queryset().filter(pk=envoi.objet_id).first()
+        if obj is None:
+            return None
+        if hasattr(self, 'serializer_detail'):
+            data = self.serializer_detail(obj, context=self.get_serializer_context()).data
+        else:
+            data = self.get_serializer(obj).data
+        return Response(data, status=status.HTTP_200_OK, headers={'X-Deja-Recu': '1'})
+
+    def create(self, request, *args, **kwargs):
+        cle = _cle_envoi(request)
+        if cle:
+            deja = self._deja_recue(request, cle)
+            if deja is not None:
+                return deja
+            if EnvoiMobile.objects.filter(cle=cle).exists():
+                raise ValidationError({'detail': "Clé d'envoi déjà utilisée."})
+        saisie_le = _saisie_le(request)
+        reference = timezone.localtime(saisie_le).date() if saisie_le else None
+        try:
+            with transaction.atomic(), date_de_reference(reference):
+                reponse = self.creer(request, *args, **kwargs)
+                if cle:
+                    EnvoiMobile.objects.create(cle=cle, user=request.user, saisie=self.saisie,
+                                               objet_id=reponse.data['id'], saisie_le=saisie_le)
+        except IntegrityError:
+            # Même saisie reçue deux fois en même temps : l'autre envoi l'a créée
+            deja = self._deja_recue(request, cle) if cle else None
+            if deja is None:
+                raise
+            return deja
+        return reponse
+
+    def creer(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
 
     @staticmethod
     def fichiers(request, cle='fichiers'):
@@ -251,17 +338,16 @@ class MesPrisesViewSet(MesSaisiesMixin, PleinViewSet):
 # ── Sinistres : déclaration avec photos et documents ─────────────────────
 
 class MesSinistresViewSet(MesSaisiesMixin, SinistreViewSet):
-    def create(self, request, *args, **kwargs):
+    def creer(self, request, *args, **kwargs):
         fichiers = self.fichiers(request)
-        with transaction.atomic():
-            reponse = super().create(request, *args, **kwargs)
-            sinistre = Sinistre.objects.get(pk=reponse.data['id'])
-            for f in fichiers:
-                image = (getattr(f, 'content_type', '') or '').startswith('image/')
-                pj = PieceJointeSinistre(sinistre=sinistre, nom=f.name[:100], fichier=f,
-                                         type_document='photo' if image else 'autre',
-                                         created_by=request.user)
-                enregistrer_fichier(pj, ['sinistre', 'created_by'])
+        reponse = super().creer(request, *args, **kwargs)
+        sinistre = Sinistre.objects.get(pk=reponse.data['id'])
+        for f in fichiers:
+            image = (getattr(f, 'content_type', '') or '').startswith('image/')
+            pj = PieceJointeSinistre(sinistre=sinistre, nom=f.name[:100], fichier=f,
+                                     type_document='photo' if image else 'autre',
+                                     created_by=request.user)
+            enregistrer_fichier(pj, ['sinistre', 'created_by'])
         sinistre.refresh_from_db()
         return Response(self.get_serializer(sinistre).data, status=status.HTTP_201_CREATED)
 
@@ -308,15 +394,14 @@ class MesSignalementsViewSet(MesSaisiesMixin, InterventionViewSet):
         })
         super().perform_create(serializer)
 
-    def create(self, request, *args, **kwargs):
+    def creer(self, request, *args, **kwargs):
         fichiers = self.fichiers(request)
-        with transaction.atomic():
-            reponse = super().create(request, *args, **kwargs)
-            intervention = Intervention.objects.get(pk=reponse.data['id'])
-            for f in fichiers:
-                doc = DocumentIntervention(intervention=intervention, fichier=f, nom=f.name[:255],
-                                           type_doc=DocumentIntervention.TypeDocument.AUTRE)
-                enregistrer_fichier(doc, ['intervention'])
+        reponse = super().creer(request, *args, **kwargs)
+        intervention = Intervention.objects.get(pk=reponse.data['id'])
+        for f in fichiers:
+            doc = DocumentIntervention(intervention=intervention, fichier=f, nom=f.name[:255],
+                                       type_doc=DocumentIntervention.TypeDocument.AUTRE)
+            enregistrer_fichier(doc, ['intervention'])
         return Response(self.get_serializer(intervention).data, status=status.HTTP_201_CREATED)
 
 
@@ -326,6 +411,8 @@ TYPES_PHOTO = {c for c, _ in PhotoControle.TypePhoto.choices}
 
 
 class MesControlesViewSet(MesSaisiesMixin, FicheControleViewSet):
+    serializer_detail = FicheControleDetailSerializer
+
     def get_serializer_class(self):
         if self.action == 'retrieve':
             return FicheControleDetailSerializer
@@ -364,28 +451,27 @@ class MesControlesViewSet(MesSaisiesMixin, FicheControleViewSet):
             raise ValidationError({'points': "Aucun point contrôlé."})
         return propres
 
-    def create(self, request, *args, **kwargs):
+    def creer(self, request, *args, **kwargs):
         points = self._points(request)
         photos = [(cle[len('photo_'):], f) for cle, f in request.FILES.items() if cle.startswith('photo_')]
         if len(photos) > MAX_FICHIERS:
             raise ValidationError({'photos': f"{MAX_FICHIERS} photos au plus."})
-        with transaction.atomic():
-            serializer = self.get_serializer(data=request.data)
-            serializer.is_valid(raise_exception=True)
-            self.perform_create(serializer)
-            fiche = serializer.instance
-            PointControleDetail.objects.bulk_create([
-                PointControleDetail(fiche=fiche, element=e, statut=s, gravite=g, remarque=r)
-                for e, s, g, r in points])
-            for type_photo, f in photos:
-                photo = PhotoControle(fiche=fiche, image=f,
-                                      type_photo=type_photo if type_photo in TYPES_PHOTO else 'autre')
-                enregistrer_fichier(photo, ['fiche'], 'photos')
-            # Envoyer = valider : statut global calculé, alerte si non-conformité grave
-            fiche.statut_global = fiche.calculer_statut_global()
-            fiche.validee_le = timezone.now()
-            fiche.validee_par = request.user
-            fiche.save()
-            self._alerter_non_conformites(fiche)
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        self.perform_create(serializer)
+        fiche = serializer.instance
+        PointControleDetail.objects.bulk_create([
+            PointControleDetail(fiche=fiche, element=e, statut=s, gravite=g, remarque=r)
+            for e, s, g, r in points])
+        for type_photo, f in photos:
+            photo = PhotoControle(fiche=fiche, image=f,
+                                  type_photo=type_photo if type_photo in TYPES_PHOTO else 'autre')
+            enregistrer_fichier(photo, ['fiche'], 'photos')
+        # Envoyer = valider : statut global calculé, alerte si non-conformité grave
+        fiche.statut_global = fiche.calculer_statut_global()
+        fiche.validee_le = timezone.now()
+        fiche.validee_par = request.user
+        fiche.save()
+        self._alerter_non_conformites(fiche)
         return Response(FicheControleDetailSerializer(fiche, context=self.get_serializer_context()).data,
                         status=status.HTTP_201_CREATED)
