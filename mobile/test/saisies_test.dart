@@ -151,31 +151,42 @@ void main() {
     expect(DateTime.parse(c['constate_le'] as String).isUtc, isTrue);
   });
 
-  testWidgets('contrôle : points obligatoires, « Tout est bon », gravité', (tester) async {
+  testWidgets('contrôle pas à pas : une catégorie par étape, récapitulatif, envoi', (tester) async {
     await ouvrir(tester, const ControleSaisieScreen());
-    expect(find.text('0 point sur 3 vérifié'), findsOneWidget);
-    await toucher(tester, find.text('Valider le contrôle'));
-    expect(find.textContaining('Points obligatoires à vérifier'), findsOneWidget);
-    expect(service.envois, isEmpty);
+    expect(find.text('Avant de commencer'), findsOneWidget);
+    expect(find.textContaining('3 points à vérifier en 2 étapes'), findsOneWidget);
 
-    await toucher(tester, find.text('Tout est bon').first);
-    await toucher(tester, find.text('Tout est bon').last);
-    await tester.scrollUntilVisible(find.textContaining('sur 3'), -300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('3 points sur 3 vérifiés'), findsOneWidget);
+    // Étape 1 : Éclairage (ordre du référentiel), obligatoires exigés
+    await toucher(tester, find.text('Suivant'));
+    expect(find.text('Étape 1 sur 2 · Éclairage'), findsOneWidget);
+    expect(find.text('Pression et usure'), findsNothing); // une seule catégorie à l'écran
+    await toucher(tester, find.text('Suivant'));
+    expect(find.text('À vérifier : Phares avant.'), findsOneWidget);
+    await toucher(tester, find.text('Tout est bon'));
+    expect(find.text('2 sur 2 vérifiés · * obligatoire'), findsOneWidget);
 
-    // Feux stop : problème mineur
-    await toucher(tester, find.byTooltip('Problème').at(1));
-    await tester.scrollUntilVisible(find.textContaining('sur 3'), -300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('1 anomalie'), findsOneWidget);
-    await toucher(tester, find.text('Valider le contrôle'));
+    // Étape 2 : Pneumatiques, problème sans gravité refusé
+    await toucher(tester, find.text('Suivant'));
+    expect(find.text('Étape 2 sur 2 · Pneumatiques'), findsOneWidget);
+    await toucher(tester, find.byTooltip('Problème'));
+    await toucher(tester, find.text('Voir le récapitulatif'));
     expect(find.textContaining('Indiquez la gravité'), findsOneWidget);
     await toucher(tester, find.text('Mineur'));
-    await toucher(tester, find.text('Valider le contrôle'));
 
+    // Retour arrière puis récapitulatif
+    await toucher(tester, find.bySemanticsLabel('Étape précédente'));
+    expect(find.text('Étape 1 sur 2 · Éclairage'), findsOneWidget);
+    await toucher(tester, find.text('Suivant'));
+    await toucher(tester, find.text('Voir le récapitulatif'));
+    expect(find.text('Récapitulatif'), findsOneWidget);
+    expect(find.text('1 anomalie signalée au gestionnaire.'), findsOneWidget);
+    expect(find.textContaining('Pression et usure — Mineur'), findsOneWidget);
+
+    await toucher(tester, find.text('Valider le contrôle'));
     final c = service.envois.single.champs;
     expect(c['kilometrage'], '128450'); // compteur prérempli
     final points = (jsonDecode(c['points'] as String) as List).cast<Map<String, dynamic>>();
-    expect(points.firstWhere((p) => p['element'] == 2)['gravite'], 'mineur');
+    expect(points.firstWhere((p) => p['element'] == 3)['gravite'], 'mineur');
     expect(points.where((p) => p['statut'] == 'conforme'), hasLength(2));
   });
 
