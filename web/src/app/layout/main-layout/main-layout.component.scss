@@ -47,18 +47,7 @@
   border-bottom: 1px solid rgba(255,255,255,.08);
   flex-shrink: 0;
 
-  .logo-icon {
-    width: 36px;
-    height: 36px;
-    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-    background: var(--green);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-
-    svg { width: 28px; height: 28px; }
-  }
+  .logo-icon { flex-shrink: 0; }
 
   .logo-text {
     flex: 1;

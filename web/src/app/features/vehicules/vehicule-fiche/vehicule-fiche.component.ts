@@ -7,11 +7,12 @@ import {
   EntretienApiService, SinistreApiService,
   ControleApiService
 } from '../../../core/services/api.service';
+import { LogoUbiComponent } from '../../../shared/logo-ubi/logo-ubi.component';
 
 @Component({
   selector: 'ubi-vehicule-fiche',
   standalone: true,
-  imports: [DatePipe, DecimalPipe],
+  imports: [DatePipe, DecimalPipe, LogoUbiComponent],
   templateUrl: './vehicule-fiche.component.html',
   styleUrls: ['./vehicule-fiche.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

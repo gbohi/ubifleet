@@ -5,17 +5,7 @@
   <aside class="sidebar">
 
     <div class="sidebar-logo">
-      <div class="logo-icon">
-        <svg viewBox="0 0 40 40" fill="none">
-          <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" fill="#5bd988"/>
-          <rect x="9" y="27" width="22" height="6" rx="2" fill="#092440"/>
-          <path d="M11 27 L13 19 Q14 16 17 15 L23 15 Q26 16 27 19 L29 27 Z" fill="#092440"/>
-          <circle cx="13" cy="33" r="3.5" fill="#5bd988" stroke="#092440" stroke-width="1.5"/>
-          <circle cx="27" cy="33" r="3.5" fill="#5bd988" stroke="#092440" stroke-width="1.5"/>
-          <rect x="29" y="7" width="3" height="9" rx="1.5" fill="#092440"/>
-          <rect x="26" y="10" width="9" height="3" rx="1.5" fill="#092440"/>
-        </svg>
-      </div>
+      <ubi-logo class="logo-icon" [taille]="36" />
 
       @if (sidebarOpen()) {
         <div class="logo-text">

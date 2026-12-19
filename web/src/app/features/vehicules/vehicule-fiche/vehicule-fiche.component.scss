@@ -37,6 +37,7 @@
 }
 
 .fiche-logo-text {
+  display: inline-flex; align-items: center; gap: 10px;
   font-size: 22px; font-weight: 900;
   color: #1a2e4a; letter-spacing: 1px;
 }

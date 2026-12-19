@@ -53,45 +53,41 @@
 // Hexagon logo
 .logo-hex {
   position: relative;
-  width: 120px;
-  height: 120px;
+  width: 132px;
+  height: 132px;
   margin: 0 auto 32px;
 
+  // Anneaux qui pulsent autour de la tuile du logo (même forme arrondie)
   .hex-ring {
     position: absolute;
     inset: 0;
-    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    border-radius: 38px;
     animation: hexPulse 3s ease-in-out infinite;
 
     &.hex-ring-3 {
-      background: rgba(91,217,136,0.06);
+      background: rgba(113, 186, 125, 0.07);
       animation-delay: 0s;
     }
     &.hex-ring-2 {
-      inset: 10px;
-      background: rgba(91,217,136,0.1);
+      inset: 11px;
+      border-radius: 32px;
+      background: rgba(113, 186, 125, 0.12);
       animation-delay: 0.4s;
     }
     &.hex-ring-1 {
-      inset: 20px;
-      background: rgba(91,217,136,0.18);
+      inset: 21px;
+      border-radius: 27px;
+      background: rgba(113, 186, 125, 0.2);
       animation-delay: 0.8s;
     }
   }
 
   .hex-core {
     position: absolute;
-    inset: 28px;
-    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-    background: var(--green);
+    inset: 30px;
     display: flex;
     align-items: center;
     justify-content: center;
-
-    svg {
-      width: 100%;
-      height: 100%;
-    }
   }
 }
 
@@ -227,17 +223,6 @@
     display: flex;
   }
 
-  .mobile-hex {
-    width: 42px;
-    height: 42px;
-    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
-    background: var(--navy);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    svg { width: 100%; height: 100%; }
-  }
 
   span {
     font-size: 24px;

@@ -13,11 +13,12 @@ import { OptionsSaisieService } from '../../../core/services/options-saisie.serv
 import { OptionRecherche, SelectRechercheComponent } from '../../../shared/select-recherche/select-recherche.component';
 import { AgenceApiService, BudgetApiService, ParametrageApiService } from '../../../core/services/api.service';
 import { Agence, BudgetAnnuel, Depense } from '../../../core/models';
+import { LogoUbiComponent } from '../../../shared/logo-ubi/logo-ubi.component';
 
 @Component({
   selector: 'ubi-budget-list',
   standalone: true,
-  imports: [RouterLink, DecimalPipe, DatePipe, ReactiveFormsModule, SelectRechercheComponent],
+  imports: [RouterLink, DecimalPipe, DatePipe, ReactiveFormsModule, SelectRechercheComponent, LogoUbiComponent],
   templateUrl: './budget-list.component.html',
   styleUrls: ['./budget-list.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

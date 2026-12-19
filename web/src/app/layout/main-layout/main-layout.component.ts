@@ -22,11 +22,12 @@ export interface NavSection {
   label: string;
   items: NavItem[];
 }
+import { LogoUbiComponent } from '../../shared/logo-ubi/logo-ubi.component';
 
 @Component({
   selector: 'ubi-main-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink],
+  imports: [RouterOutlet, RouterLink, LogoUbiComponent],
   templateUrl: './main-layout.component.html',
   styleUrls: ['./main-layout.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
