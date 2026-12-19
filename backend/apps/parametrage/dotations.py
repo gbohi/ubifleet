@@ -28,7 +28,7 @@ def demander_modification(tournee: Tournee, nouvelle: int, motif: str, utilisate
     demande = Demande.objects.create(
         type_demande=type_demande, demandeur=utilisateur, created_by=utilisateur,
         agence=tournee.agence,
-        titre=f'Dotation tournée {tournee.code} : {tournee.dotation} L → {nouvelle} L',
+        titre=f'Dotation tournée {tournee.code} ({tournee.agence.code}) : {tournee.dotation} L → {nouvelle} L',
         description=(f'Tournée {tournee.code} — {tournee.libelle}\n'
                      f'Dotation actuelle : {tournee.dotation} L\n'
                      f'Dotation demandée : {nouvelle} L\n\nMotif : {motif or "—"}'),

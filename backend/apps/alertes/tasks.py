@@ -268,7 +268,7 @@ def _check_tournees_ouvertes():
             tournee_effectuee=te, type_alerte=Alerte.TypeAlerte.TOURNEE_OUVERTE,
             statut__in=[Alerte.Statut.ACTIVE, Alerte.Statut.LUE],
             defaults={
-                'titre': f'Tournée non clôturée — {te.vehicule.immatriculation} ({te.tournee.code})',
+                'titre': f'Tournée non clôturée — {te.vehicule.immatriculation} ({te.tournee.code} {te.agence.code})',
                 'message': (f"La tournée {te.tournee.code} — {te.tournee.libelle} (n° {te.numero}) du véhicule "
                             f"{te.vehicule.immatriculation} est ouverte depuis le {te.date_debut:%d/%m/%Y} "
                             f"({jours} jours). Clôturez-la avec le KM retour, ou annulez-la si elle a été "

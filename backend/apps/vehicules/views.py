@@ -581,7 +581,7 @@ class ReleveKilometrageViewSet(SaisieCorrigeableMixin, viewsets.ModelViewSet):
 
     def get_queryset(self):
         return filtrer_par_agence(ReleveKilometrage.objects.select_related(
-            'vehicule', 'created_by', 'chauffeur', 'tournee', 'hors_delai_par'
+            'vehicule', 'created_by', 'chauffeur', 'tournee', 'tournee__agence', 'hors_delai_par'
         ), self.request.user, 'vehicule__agence')
 
     def perform_create(self, serializer):

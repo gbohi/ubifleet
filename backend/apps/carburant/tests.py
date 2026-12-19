@@ -315,6 +315,9 @@ class TourneesEffectueesTests(UtilisateursMixin, APITestCase):
         self.assertEqual(r.status_code, 400, r.data)
         self.assertIn('tournee', r.data)
         self.assertEqual(self.prise(0, '08:00', 10000, 10).status_code, 201)
+        # Numéro de tournée effectuée préfixé par l'agence (codes identiques entre agences)
+        from apps.carburant.models import TourneeEffectuee
+        self.assertTrue(TourneeEffectuee.objects.get().numero.startswith('ABJ-A01-'))
 
     def test_exemple_a01_deux_realisations(self):
         # 1re réalisation : 3 prises sur deux jours, clôture à la dernière

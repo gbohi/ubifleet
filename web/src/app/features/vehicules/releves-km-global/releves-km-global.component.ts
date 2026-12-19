@@ -225,7 +225,7 @@ export class RelevesKmGlobalComponent implements OnInit {
         const data = rows.map((r: any) => [
           r.date_releve, r.vehicule_immat, r.vehicule_designation ?? '',
           r.kilometrage, r.type_display ?? r.type_mouvement,
-          r.chauffeur_nom ?? '', r.tournee_code ? r.tournee_code + ' — ' + r.tournee_libelle : '',
+          r.chauffeur_nom ?? '', r.tournee_code ? r.tournee_code + (r.tournee_agence_code ? ' (' + r.tournee_agence_code + ')' : '') + ' — ' + r.tournee_libelle : '',
           (r.notes ?? '').replace(/[\r\n;]+/g, ' '),
           r.created_by_nom ?? '', r.created_at?.split('T')[0] ?? '',
         ].join(sep)).join(eol);

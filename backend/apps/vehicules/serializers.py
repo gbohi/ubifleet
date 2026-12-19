@@ -201,6 +201,7 @@ class ReleveKilometrageSerializer(FenetreSaisieSerializerMixin, serializers.Mode
     chauffeur_nom        = serializers.SerializerMethodField()
     chauffeur_matricule  = serializers.CharField(source='chauffeur.matricule', read_only=True, allow_null=True)
     tournee_code         = serializers.CharField(source='tournee.code', read_only=True, allow_null=True)
+    tournee_agence_code  = serializers.CharField(source='tournee.agence.code', read_only=True, allow_null=True)
     tournee_libelle      = serializers.CharField(source='tournee.libelle', read_only=True, allow_null=True)
     created_by_nom       = serializers.SerializerMethodField()
     photo_tableau_bord_url = serializers.SerializerMethodField()
@@ -211,7 +212,7 @@ class ReleveKilometrageSerializer(FenetreSaisieSerializerMixin, serializers.Mode
             'id', 'vehicule', 'vehicule_immat', 'vehicule_designation',
             'kilometrage', 'date_releve', 'heure_releve', 'type_mouvement', 'type_display', 'type_couleur',
             'chauffeur', 'chauffeur_nom', 'chauffeur_matricule',
-            'tournee', 'tournee_code', 'tournee_libelle', 'notes',
+            'tournee', 'tournee_code', 'tournee_agence_code', 'tournee_libelle', 'notes',
             'photo_tableau_bord', 'photo_tableau_bord_url',
             'created_by', 'created_by_nom', 'created_at',
         ] + FenetreSaisieSerializerMixin.CHAMPS_FENETRE

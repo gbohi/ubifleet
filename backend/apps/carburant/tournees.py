@@ -76,7 +76,9 @@ def dotation_au(tournee, date):
 
 def numero_suivant(tournee, annee):
     from .models import TourneeEffectuee
-    prefixe = f"{tournee.code}-{annee}-"
+    # Le même code peut exister dans plusieurs agences : l'agence fait partie du numéro
+    agence = tournee.agence.code if tournee.agence_id else ''
+    prefixe = f"{agence}-{tournee.code}-{annee}-" if agence else f"{tournee.code}-{annee}-"
     n = TourneeEffectuee.objects.filter(numero__startswith=prefixe).count() + 1
     while TourneeEffectuee.objects.filter(numero=f"{prefixe}{n:04d}").exists():
         n += 1

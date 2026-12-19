@@ -171,7 +171,7 @@
                     </span>
                   </td>
                   <td>{{ r.chauffeur_nom || '—' }}</td>
-                  <td>{{ r.tournee_code ? r.tournee_code + ' — ' + r.tournee_libelle : '—' }}</td>
+                  <td>{{ r.tournee_code ? r.tournee_code + (r.tournee_agence_code ? ' (' + r.tournee_agence_code + ')' : '') + ' — ' + r.tournee_libelle : '—' }}</td>
                   <td>
                     <div class="td-notes">{{ r.notes || '—' }}</div>
                   </td>
@@ -300,7 +300,7 @@
         </div>
         <div class="detail-item">
           <div class="detail-label"><i class="fas fa-route"></i> Tournée / Destination</div>
-          <div class="detail-value">{{ r.tournee_code ? r.tournee_code + ' — ' + r.tournee_libelle : '—' }}</div>
+          <div class="detail-value">{{ r.tournee_code ? r.tournee_code + (r.tournee_agence_code ? ' (' + r.tournee_agence_code + ')' : '') + ' — ' + r.tournee_libelle : '—' }}</div>
         </div>
         <div class="detail-item">
           <div class="detail-label"><i class="fas fa-user-edit"></i> Saisi par</div>

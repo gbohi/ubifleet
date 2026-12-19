@@ -835,3 +835,9 @@ table:has(> thead):not(.sans-numero) {
     background-repeat: no-repeat; background-position: right 8px center;
   }
 }
+
+// Code agence accolé à un code tournée (le même code existe dans plusieurs agences)
+.agence-mini {
+  display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 10px;
+  font-size: 10.5px; font-weight: 600; background: var(--gray-100); color: var(--gray-600); vertical-align: middle;
+}

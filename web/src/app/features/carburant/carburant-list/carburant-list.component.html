@@ -245,6 +245,7 @@
                   <td>
                     @if (p.tournee_code) {
                       <span class="fort-tournee" [title]="p.tournee_effectuee_numero ? 'Tournée n° ' + p.tournee_effectuee_numero : ''">{{ p.tournee_code }}</span>
+                      @if (p.tournee_agence_code) { <span class="agence-mini">{{ p.tournee_agence_code }}</span> }
                     } @else {
                       <span class="badge badge-gray">{{ p.type_display || '—' }}</span>
                     }

@@ -87,7 +87,7 @@ class PleinViewSet(SaisieCorrigeableMixin, viewsets.ModelViewSet):
 
     def get_queryset(self):
         qs = PleinsCarburant.objects.select_related(
-            'vehicule', 'chauffeur', 'station', 'agence', 'valide_par', 'tournee', 'tournee_effectuee'
+            'vehicule', 'chauffeur', 'station', 'agence', 'valide_par', 'tournee', 'tournee__agence', 'tournee_effectuee'
         )
         return filtrer_par_agence(qs, self.request.user)
 

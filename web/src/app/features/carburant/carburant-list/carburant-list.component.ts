@@ -73,7 +73,7 @@ export class CarburantListComponent implements OnInit {
     const fr = (d?: string | null) => d ? d.split('-').reverse().join('/') : '';
     return prises.map((p: any) => [
       fr(p.date_plein), p.heure_plein ? String(p.heure_plein).substring(0, 5) : '', p.vehicule_immat ?? '',
-      p.chauffeur_nom ?? '', p.agence_nom ?? '', p.type_display ?? '', p.tournee_code ?? '',
+      p.chauffeur_nom ?? '', p.agence_nom ?? '', p.type_display ?? '', p.tournee_code ? p.tournee_code + (p.tournee_agence_code ? ' (' + p.tournee_agence_code + ')' : '') : '',
       Number(p.volume_litres) || 0, p.prix_litre != null ? Number(p.prix_litre) : '', Number(p.montant_fcfa) || 0,
       p.kilometrage_depart ?? '', p.kilometrage_releve ?? '',
       p.consommation_calculee != null ? Number(p.consommation_calculee) : '',

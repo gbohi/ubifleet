@@ -27,6 +27,7 @@ class PleinSerializer(FenetreSaisieSerializerMixin, serializers.ModelSerializer)
     agence_nom           = serializers.CharField(source='agence.nom', read_only=True)
     tournee_libelle      = serializers.CharField(source='tournee.libelle', read_only=True, allow_null=True)
     tournee_code         = serializers.CharField(source='tournee.code',    read_only=True, allow_null=True)
+    tournee_agence_code  = serializers.CharField(source='tournee.agence.code', read_only=True, allow_null=True)
     type_display         = serializers.SerializerMethodField()
     type_couleur         = serializers.SerializerMethodField()
     tournee_effectuee_numero = serializers.CharField(source='tournee_effectuee.numero', read_only=True,
@@ -43,7 +44,7 @@ class PleinSerializer(FenetreSaisieSerializerMixin, serializers.ModelSerializer)
             'id', 'vehicule', 'vehicule_immat', 'vehicule_designation',
             'chauffeur', 'chauffeur_nom', 'station', 'station_nom',
             'type_mouvement', 'type_display', 'type_couleur',
-            'tournee', 'tournee_libelle', 'tournee_code',
+            'tournee', 'tournee_libelle', 'tournee_code', 'tournee_agence_code',
             'tournee_effectuee', 'tournee_effectuee_numero', 'tournee_effectuee_statut',
             'cloturer_tournee', 'commentaire_tournee',
             'date_plein', 'heure_plein', 'volume_litres', 'prix_litre', 'montant_fcfa',

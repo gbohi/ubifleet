@@ -139,6 +139,7 @@ export interface PleinCarburant {
   station_nom: string | null;
   tournee?: number | null;
   tournee_code?: string | null;
+  tournee_agence_code?: string | null;
   type_mouvement?: string;
   type_display?: string;
   tournee_effectuee?: string | null;
@@ -465,6 +466,7 @@ export interface ReleveKilometrage {
   chauffeur_matricule?: string | null;
   tournee: number | null;         // référentiel Tournée ; renseignée pour le type « tournée »
   tournee_code?: string | null;
+  tournee_agence_code?: string | null;
   tournee_libelle?: string | null;
   notes: string;
   photo_tableau_bord: string | null;
