@@ -450,7 +450,7 @@ class TourneeEffectueeViewSet(viewsets.ReadOnlyModelViewSet):
         return [RoleBasedPermission()]
 
     def get_queryset(self):
-        qs = TourneeEffectuee.objects.select_related('vehicule', 'tournee', 'chauffeur', 'agence') \
+        qs = TourneeEffectuee.objects.select_related('vehicule', 'tournee', 'tournee__agence', 'chauffeur', 'agence') \
             .prefetch_related(Prefetch('prises', queryset=PleinsCarburant.objects.select_related('station')))
         return filtrer_par_agence(qs, self.request.user)
 

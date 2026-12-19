@@ -43,9 +43,9 @@ export class OptionsSaisieService {
   }
 }
 
-/** Tournées de l'agence du véhicule (toutes si le véhicule ou l'agence n'est pas connu). */
+/** Tournées de l'agence du véhicule (toutes tant que le véhicule n'est pas choisi). */
 export function tourneesDuVehicule(tournees: OptionTournee[], agence: string | null | undefined): OptionTournee[] {
   if (!agence) return tournees;
-  const memeAgence = tournees.filter(t => t.agence === agence);
-  return memeAgence.length ? memeAgence : tournees;
+  // Un code de tournée n'a de sens que dans son agence : jamais de tournée d'une autre agence
+  return tournees.filter(t => t.agence === agence);
 }

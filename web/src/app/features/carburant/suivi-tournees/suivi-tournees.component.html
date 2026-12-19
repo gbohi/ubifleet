@@ -7,45 +7,63 @@
   </ubi-info-onglet>
 
   <!-- Filtres -->
-  <div class="st-filtres">
-    <div class="st-filtre"><label for="st-debut">Du</label>
-      <input id="st-debut" type="date" class="form-control" [value]="dateDebut()" (change)="dateDebut.set($any($event.target).value)" /></div>
-    <div class="st-filtre"><label for="st-fin">Au</label>
-      <input id="st-fin" type="date" class="form-control" [value]="dateFin()" (change)="dateFin.set($any($event.target).value)" /></div>
-    @if (agences().length > 1) {
-      <div class="st-filtre"><label for="st-agence">Agence</label>
-        <select id="st-agence" class="form-control" [value]="agence()" (change)="agence.set($any($event.target).value)">
-          <option value="">Toutes</option>
-          @for (a of agences(); track a.id) { <option [value]="a.id">{{ a.nom }}</option> }
-        </select></div>
-    }
-    <div class="st-filtre st-filtre-large"><label>Véhicule</label>
-      <ubi-select-recherche placeholder="Immatriculation…" [options]="vehicules()" [selection]="vehicule()"
-                            (choix)="vehicule.set($event ?? '')" /></div>
-    @if (vue() === 'tournees') {
-      <div class="st-filtre"><label for="st-tournee">Tournée</label>
-        <select id="st-tournee" class="form-control" [value]="tournee()" (change)="tournee.set($any($event.target).value)">
-          <option value="">Toutes</option>
-          @for (t of tournees(); track t.value) { <option [value]="t.value">{{ t.label }}</option> }
-        </select></div>
-      <div class="st-filtre"><label for="st-statut">Statut</label>
-        <select id="st-statut" class="form-control" [value]="statut()" (change)="statut.set($any($event.target).value)">
-          <option value="">En cours et clôturées</option>
-          <option value="en_cours">En cours</option>
-          <option value="cloturee">Clôturées</option>
-          <option value="annulee">Annulées</option>
-        </select></div>
-    } @else {
-      <div class="st-filtre"><label for="st-type">Type de mouvement</label>
-        <select id="st-type" class="form-control" [value]="typeMvt()" (change)="typeMvt.set($any($event.target).value)">
-          <option value="">Tous</option>
-          @for (t of typesHors(); track t.code) { <option [value]="t.code">{{ t.libelle }}</option> }
-        </select></div>
-    }
-    <div class="st-filtre-actions">
-      <button class="btn btn-green" [disabled]="chargement()" (click)="charger()"><i class="fas fa-search"></i> Afficher</button>
-      <button class="btn btn-outline" (click)="reinitialiser()" title="Réinitialiser les filtres"><i class="fas fa-undo"></i></button>
-      <button class="btn btn-outline" (click)="exporter()"
+  <div class="card filtres-carte st-filtres-carte">
+    <div class="filtres-standard">
+      <div class="filter-group fs-large">
+        <label class="filter-label"><i class="fas fa-calendar-alt"></i> Période</label>
+        <div class="filter-dates">
+          <input id="st-debut" type="date" class="form-control" aria-label="Du" [value]="dateDebut()" (change)="dateDebut.set($any($event.target).value)" />
+          <span>au</span>
+          <input id="st-fin" type="date" class="form-control" aria-label="Au" [value]="dateFin()" (change)="dateFin.set($any($event.target).value)" />
+        </div>
+      </div>
+      @if (agences().length > 1) {
+        <div class="filter-group">
+          <label class="filter-label" for="st-agence"><i class="fas fa-building"></i> Agence</label>
+          <select id="st-agence" class="form-control" (change)="changerAgence($any($event.target).value)">
+            <option value="" [selected]="!agence()">Toutes</option>
+            @for (a of agences(); track a.id) { <option [value]="a.id" [selected]="agence() === a.id">{{ a.nom }}</option> }
+          </select>
+        </div>
+      }
+      <div class="filter-group">
+        <label class="filter-label"><i class="fas fa-car"></i> Véhicule</label>
+        <ubi-select-recherche placeholder="Immatriculation…" [options]="vehicules()" [selection]="vehicule()"
+                              (choix)="vehicule.set($event ?? '')" />
+      </div>
+      @if (vue() === 'tournees') {
+        <div class="filter-group">
+          <label class="filter-label" for="st-tournee"><i class="fas fa-route"></i> Tournée</label>
+          <select id="st-tournee" class="form-control" (change)="tournee.set($any($event.target).value)">
+            <option value="" [selected]="!tournee()">Toutes</option>
+            @for (t of tourneesFiltre(); track t.value) { <option [value]="t.value" [selected]="tournee() === (t.value + '')">{{ t.label }}</option> }
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="st-statut"><i class="fas fa-flag"></i> Statut</label>
+          <select id="st-statut" class="form-control" (change)="statut.set($any($event.target).value)">
+            <option value="" [selected]="!statut()">En cours et clôturées</option>
+            <option value="en_cours" [selected]="statut() === 'en_cours'">En cours</option>
+            <option value="cloturee" [selected]="statut() === 'cloturee'">Clôturées</option>
+            <option value="annulee" [selected]="statut() === 'annulee'">Annulées</option>
+          </select>
+        </div>
+      } @else {
+        <div class="filter-group">
+          <label class="filter-label" for="st-type"><i class="fas fa-exchange-alt"></i> Type de mouvement</label>
+          <select id="st-type" class="form-control" (change)="typeMvt.set($any($event.target).value)">
+            <option value="" [selected]="!typeMvt()">Tous</option>
+            @for (t of typesHors(); track t.code) { <option [value]="t.code" [selected]="typeMvt() === t.code">{{ t.libelle }}</option> }
+          </select>
+        </div>
+      }
+    </div>
+    <div class="filtres-pied">
+      <span class="fp-compte">{{ vue() === 'tournees' ? lignes().length + ' tournée(s)' : horsLignes().length + ' prise(s)' }}</span>
+      <span class="fp-sep"></span>
+      <button class="btn btn-green btn-sm" [disabled]="chargement()" (click)="charger()"><i class="fas fa-search"></i> Afficher</button>
+      <button class="btn btn-outline btn-sm" (click)="reinitialiser()" title="Réinitialiser les filtres"><i class="fas fa-undo"></i> Réinitialiser</button>
+      <button class="btn btn-outline btn-sm" (click)="exporter()"
               [disabled]="vue() === 'tournees' ? !lignes().length : !horsLignes().length">
         <i class="fas fa-file-excel"></i> Exporter
       </button>
@@ -118,7 +136,7 @@
                 <td class="nowrap">{{ l.date_debut | date:'dd/MM/yyyy' }}
                   @if (l.date_fin && l.date_fin !== l.date_debut) { <span class="muted">→ {{ l.date_fin | date:'dd/MM' }}</span> }</td>
                 <td class="nowrap fort">{{ l.immatriculation }}</td>
-                <td class="st-tournee"><span class="fort">{{ l.tournee_code }}</span>
+                <td class="st-tournee"><span class="fort">{{ l.tournee_code }}</span> <span class="agence-tag" [title]="l.agence_nom">{{ l.agence_code }}</span>
                   <div class="muted petit">{{ l.tournee_libelle }}</div>
                   <div class="muted petit nowrap">n° {{ l.numero }} · {{ l.nb_prises }} prise(s)</div></td>
                 <td class="nowrap">
@@ -251,7 +269,7 @@
   <div class="modal-backdrop">
     <div class="modal-container st-modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <div class="modal-title"><i class="fas fa-flag-checkered"></i> Clôturer la tournée {{ l.tournee_code }}</div>
+        <div class="modal-title"><i class="fas fa-flag-checkered"></i> Clôturer la tournée {{ l.tournee_code }} ({{ l.agence_code }})</div>
         <button class="modal-close" title="Fermer" (click)="aCloturer.set(null)"><i class="fas fa-times"></i></button>
       </div>
       <p class="st-modal-info">{{ l.immatriculation }} · n° {{ l.numero }} · depuis le {{ l.date_debut | date:'dd/MM/yyyy' }}
@@ -294,7 +312,7 @@
   <div class="modal-backdrop">
     <div class="modal-container st-modal" (click)="$event.stopPropagation()">
       <div class="modal-header">
-        <div class="modal-title"><i class="fas fa-ban"></i> Annuler la tournée {{ l.tournee_code }}</div>
+        <div class="modal-title"><i class="fas fa-ban"></i> Annuler la tournée {{ l.tournee_code }} ({{ l.agence_code }})</div>
         <button class="modal-close" title="Fermer" (click)="aAnnuler.set(null)"><i class="fas fa-times"></i></button>
       </div>
       <p class="st-modal-info">Pour une tournée ouverte par erreur. Ses {{ l.nb_prises }} prise(s) deviennent des prises hors tournée du type choisi.</p>

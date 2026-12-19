@@ -138,6 +138,10 @@ class PleinSerializer(FenetreSaisieSerializerMixin, serializers.ModelSerializer)
             attrs['tournee'] = None
             if attrs.get('cloturer_tournee'):
                 attrs['cloturer_tournee'] = False
+        if attrs.get('tournee') and not attrs.get('tournee_effectuee') \
+                and (inst is None or 'tournee' in attrs or 'vehicule' in attrs):
+            from apps.parametrage.controles import controler_tournee_vehicule
+            controler_tournee_vehicule(attrs['tournee'], vehicule)
 
         controler_km(vehicule,
                      attrs.get('kilometrage_releve', inst and inst.kilometrage_releve),

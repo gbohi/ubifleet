@@ -294,8 +294,6 @@
               <th>Affectation</th>
               <th>Agence</th>
               <th>Kilométrage</th>
-              <th>Conso.</th>
-              <th>Chauffeur</th>
               <th>Statut</th>
               <th>Actions</th>
             </tr>
@@ -303,7 +301,7 @@
           <tbody [style.--debut-numero]="(store.pagination().page - 1) * store.pagination().pageSize">
             @if (store.vehicules().length === 0) {
               <tr>
-                <td colspan="10" style="text-align:center;padding:40px;color:var(--gray-400)">
+                <td colspan="8" style="text-align:center;padding:40px;color:var(--gray-400)">
                   <i class="fas fa-car" style="font-size:24px;display:block;margin-bottom:8px"></i>
                   Aucun véhicule trouvé
                 </td>
@@ -326,20 +324,6 @@
                   }
                 </td>
                 <td>{{ v.kilometrage_actuel | number:'1.0-0' }} km</td>
-                <td>
-                  @if (v.consommation_moyenne !== null) {
-                    {{ v.consommation_moyenne | number:'1.1-1' }} L/100
-                  } @else {
-                    <span style="color:var(--gray-400)">—</span>
-                  }
-                </td>
-                <td>
-                  @if (v.chauffeur_nom) {
-                    {{ v.chauffeur_nom }}
-                  } @else {
-                    <span style="color:var(--gray-400)">—</span>
-                  }
-                </td>
                 <td>
                   <span class="badge" [class]="statutBadgeClass(v.statut_couleur)">
                     {{ v.statut_display }}

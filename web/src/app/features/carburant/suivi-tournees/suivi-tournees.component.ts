@@ -63,6 +63,21 @@ export class SuiviTourneesComponent implements OnInit {
   statut    = signal('');
   typeMvt   = signal('');
   tournees  = signal<OptionTournee[]>([]);
+  /** Tournées de l'agence filtrée ; l'agence est précisée quand plusieurs agences sont listées
+   *  (le même code peut exister dans plusieurs agences). */
+  tourneesFiltre = computed(() => {
+    const ag = this.agence();
+    const l = ag ? this.tournees().filter(t => t.agence === ag) : this.tournees();
+    return ag ? l : l.map(t => ({ ...t, label: t.detail ? `${t.label} (${t.detail})` : t.label }));
+  });
+
+  changerAgence(id: string): void {
+    this.agence.set(id);
+    // La tournée choisie n'appartient plus forcément à l'agence
+    if (id && this.tournee() && !this.tournees().some(t => String(t.value) === this.tournee() && t.agence === id)) {
+      this.tournee.set('');
+    }
+  }
 
   chargement = signal(false);
   erreur     = signal('');
@@ -232,12 +247,12 @@ export class SuiviTourneesComponent implements OnInit {
     const d = (v: string | null) => v ? v.split('-').reverse().join('/') : '';
     let entetes: string[], lignes: string[][], nom: string;
     if (this.vue() === 'tournees') {
-      entetes = ['Date', 'Date fin', 'N° tournée', 'Statut', 'Véhicule', 'Libelle tournée', 'Dotation réelle (L)',
+      entetes = ['Date', 'Date fin', 'N° tournée', 'Statut', 'Véhicule', 'Libelle tournée', 'Agence', 'Dotation réelle (L)',
         'Montant réel (FCFA)', 'Type véhicule', 'KM depart', 'KM de retour', 'KM Parcouru', 'Km théorique',
         'Dotation théorique (L)', 'Montant théorique (FCFA)', 'Conso au 100 réelle', 'Conso au 100 Theo',
         'Ecart dotation (L)', 'Ecart conso 100', 'Nb prises', 'Chauffeur', 'Commentaire'];
       lignes = this.lignes().map(l => [d(l.date_debut), d(l.date_fin), l.numero, l.statut_display, l.immatriculation,
-        `${l.tournee_code} — ${l.tournee_libelle}`, n(l.vol_reel), n(l.montant_reel), l.type_vehicule, n(l.km_depart),
+        `${l.tournee_code} — ${l.tournee_libelle}`, l.agence_code ?? '', n(l.vol_reel), n(l.montant_reel), l.type_vehicule, n(l.km_depart),
         n(l.km_retour), n(l.km_parcouru), n(l.km_theorique), n(l.vol_theorique), n(l.montant_theorique), n(l.conso_reel),
         n(l.conso_theorique), n(l.ecart_dotation), n(l.ecart_conso), n(l.nb_prises), l.chauffeur_nom ?? '',
         (l.commentaire ?? '').replace(/\s+/g, ' ')]);

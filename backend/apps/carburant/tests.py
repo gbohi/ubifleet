@@ -297,6 +297,25 @@ class TourneesEffectueesTests(UtilisateursMixin, APITestCase):
         self.client.force_authenticate(user or self.operateur)
         return self.client.get('/api/v1/carburant/tournees/').data
 
+    def test_tournee_d_une_autre_agence_refusee(self):
+        """Même code dans une autre agence : la tournée doit être celle de l'agence du véhicule."""
+        from apps.parametrage.models import Tournee
+        autre = Tournee.objects.create(code='A01', libelle='A01 agence B', agence=self.agence_b, dotation=30)
+        self.client.force_authenticate(self.operateur)
+        r = self.client.post('/api/v1/carburant/pleins/', {
+            'vehicule': str(self.vehicule.id), 'date_plein': self.j0.isoformat(), 'heure_plein': '08:00',
+            'type_mouvement': 'tournee', 'tournee': autre.id, 'volume_litres': 10, 'montant_fcfa': 7000,
+            'kilometrage_releve': 10000}, format='json')
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('tournee', r.data)
+        self.client.force_authenticate(self.operateur)
+        r = self.client.post('/api/v1/vehicules/releves-km/', {
+            'vehicule': str(self.vehicule.id), 'kilometrage': 10010, 'date_releve': self.j0.isoformat(),
+            'type_mouvement': 'tournee', 'tournee': autre.id}, format='json')
+        self.assertEqual(r.status_code, 400, r.data)
+        self.assertIn('tournee', r.data)
+        self.assertEqual(self.prise(0, '08:00', 10000, 10).status_code, 201)
+
     def test_exemple_a01_deux_realisations(self):
         # 1re réalisation : 3 prises sur deux jours, clôture à la dernière
         self.assertEqual(self.prise(0, '18:00', 10000, 10).status_code, 201)

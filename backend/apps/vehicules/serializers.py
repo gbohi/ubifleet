@@ -243,6 +243,9 @@ class ReleveKilometrageSerializer(FenetreSaisieSerializerMixin, serializers.Mode
                 raise serializers.ValidationError({'tournee': "La tournée est obligatoire pour ce type de mouvement."})
         else:
             attrs['tournee'] = None
+        if attrs.get('tournee') and (inst is None or 'tournee' in attrs or 'vehicule' in attrs):
+            from apps.parametrage.controles import controler_tournee_vehicule
+            controler_tournee_vehicule(attrs['tournee'], attrs.get('vehicule', inst and inst.vehicule))
         if inst is None and not attrs.get('heure_releve'):
             attrs['heure_releve'] = heure_par_defaut(attrs.get('date_releve'))
         controler_km(attrs.get('vehicule', inst and inst.vehicule),

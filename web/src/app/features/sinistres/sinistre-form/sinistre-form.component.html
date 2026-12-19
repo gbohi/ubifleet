@@ -221,6 +221,57 @@
           </div>
         </div>
 
+        <!-- Section Documents -->
+        <div class="form-section">
+          <div class="section-header">
+            <div class="section-icon"><i class="fas fa-paperclip"></i></div>
+            <div>
+              <div class="section-title">Documents</div>
+              <div class="section-sub">Constat, photos, factures, rapport d'expertise… — images, PDF, Word, Excel ; 10 Mo au plus par fichier</div>
+            </div>
+          </div>
+          <div class="section-body">
+            @if (existants().length) {
+              <div class="doc-liste">
+                @for (pj of existants(); track pj.id) {
+                  <div class="doc-ligne">
+                    <i [class]="icone(pj.fichier || pj.nom)"></i>
+                    <a class="doc-nom" [href]="pj.fichier" target="_blank" rel="noopener">{{ pj.nom }}</a>
+                    <span class="doc-info">{{ pj.type_document_display }} · {{ pj.created_at | date:'dd/MM/yyyy' }}</span>
+                    <button type="button" class="btn btn-icon btn-icon-danger" title="Supprimer" (click)="supprimerExistant(pj)"><i class="fas fa-trash"></i></button>
+                  </div>
+                }
+              </div>
+            }
+            @if (aEnvoyer().length) {
+              <div class="doc-liste">
+                @for (d of aEnvoyer(); track $index; let i = $index) {
+                  <div class="doc-ligne doc-nouveau">
+                    <i [class]="icone(d.fichier.name)"></i>
+                    <span class="doc-nom">{{ d.fichier.name }}</span>
+                    <span class="doc-info">{{ taille(d.fichier.size) }}</span>
+                    <select class="form-control doc-type" [attr.aria-label]="'Type de ' + d.fichier.name" (change)="typeFichier(i, $any($event.target).value)">
+                      @for (t of typesPiece; track t.value) { <option [value]="t.value" [selected]="d.type === t.value">{{ t.label }}</option> }
+                    </select>
+                    <button type="button" class="btn btn-icon" title="Retirer" (click)="retirerFichier(i)"><i class="fas fa-times"></i></button>
+                  </div>
+                }
+              </div>
+            }
+            @if (!existants().length && !aEnvoyer().length) {
+              <p class="doc-vide">Aucun document joint.</p>
+            }
+            @if (pjErreur()) { <div class="doc-erreur"><i class="fas fa-exclamation-triangle"></i> {{ pjErreur() }}</div> }
+            <label class="btn btn-outline btn-sm doc-ajout">
+              <i class="fas fa-upload"></i> Ajouter des documents
+              <input type="file" multiple hidden [accept]="acceptDocuments" (change)="ajouterFichiers($event)" />
+            </label>
+            @if (aEnvoyer().length) {
+              <small class="aide">{{ aEnvoyer().length }} document(s) envoyé(s) à l'enregistrement du sinistre.</small>
+            }
+          </div>
+        </div>
+
       </div>
 
       <div class="form-actions">

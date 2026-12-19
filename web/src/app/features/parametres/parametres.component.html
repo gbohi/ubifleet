@@ -461,13 +461,13 @@
             } @else {
               <div class="p-table-wrap">
                 <table class="p-table">
-                  <thead><tr><th>Code</th><th>Libellé</th><th class="p-hide-m">Agence</th><th class="num">Dotation</th><th class="num p-hide-m">Km théorique</th><th class="p-col-toggle">Active</th><th class="p-col-actions"></th></tr></thead>
+                  <thead><tr><th>Code</th><th>Libellé</th><th>Agence</th><th class="num">Dotation</th><th class="num">Km théorique</th><th class="p-col-toggle">Active</th><th class="p-col-actions"></th></tr></thead>
                   <tbody [style.--debut-numero]="(pageDe(filtrer(tourneesFiltrees(), 'code', 'libelle', 'agence_nom').length) - 1) * taillePage">
                     @for (x of paginerListe(filtrer(tourneesFiltrees(), 'code', 'libelle', 'agence_nom')); track x.id) {
                       <tr [class.inactif]="!x.actif">
                         <td><strong class="mono">{{ x.code }}</strong></td>
                         <td>{{ x.libelle }}</td>
-                        <td class="p-hide-m">{{ x.agence_nom }}</td>
+                        <td>{{ x.agence_nom }}</td>
                         <td class="num">
                           {{ x.dotation | number:'1.0-0' }} L
                           @if (x.dotation_en_attente !== null && x.dotation_en_attente !== undefined) {
@@ -476,7 +476,7 @@
                             </div>
                           }
                         </td>
-                        <td class="num p-hide-m">{{ x.km_theorique | number:'1.0-0' }} km</td>
+                        <td class="num">{{ x.km_theorique | number:'1.0-0' }} km</td>
                         <td class="p-col-toggle"><button class="p-toggle" [class.on]="x.actif" [disabled]="!ecritureReferentiels()" (click)="basculerTournee(x)"></button></td>
                         <td class="p-col-actions">
                           <button class="p-icon-btn" title="Dotation : historique et demande de modification" (click)="ouvrirDotation(x)"><i class="fas fa-history"></i></button>

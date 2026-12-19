@@ -46,7 +46,7 @@ def ligne_tournee(te, prix_cache):
         'type_vehicule': v.get_type_vehicule_display(),
         'tournee_id': te.tournee_id, 'tournee_code': te.tournee.code, 'tournee_libelle': te.tournee.libelle,
         'chauffeur_nom': te.chauffeur.nom_complet if te.chauffeur else None,
-        'agence_nom': te.agence.nom,
+        'agence_nom': te.agence.nom, 'agence_code': te.tournee.agence.code if te.tournee.agence_id else te.agence.code,
         'nb_prises': len(prises),
         'vol_reel': _r(litres), 'montant_reel': _r(montant),
         'km_depart': te.km_depart, 'km_retour': km_retour, 'km_parcouru': km,
