@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bleu marine UbiFleet (AppColors.marine) : fond de l'écran de lancement -->
+    <color name="lancement_fond">#13294B</color>
+    <!-- Fond de l'icône adaptative -->
+    <color name="icone_fond">#FFFFFF</color>
+</resources>

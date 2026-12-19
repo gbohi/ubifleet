@@ -81,3 +81,17 @@ Le réglage arrive avec `/mobile/accueil/` (`config`) et reste sur le téléphon
 - La file appartient au compte qui l'a remplie ; elle survit à la déconnexion.
 - Désactivé : le réseau est nécessaire ; les saisies déjà en attente partent quand même.
 
+
+## Icône et écran de lancement
+
+L'icône (Android, iPhone) et les images de l'écran de lancement natif sont
+générées à partir du logo (`outils/icones/logo_ubi.svg`, même dessin que
+`lib/core/widgets/logo_ubi.dart`) :
+
+```bash
+cd outils/icones && node generer.js
+```
+
+L'écran de lancement natif (fond marine, tuile de 84 points au centre) et
+l'écran de démarrage Flutter (`SplashScreen`, widget `TuileUbi`) placent la
+tuile au même endroit : modifier l'un oblige à modifier l'autre.

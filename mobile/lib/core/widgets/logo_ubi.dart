@@ -30,20 +30,7 @@ class SignatureUbiFleet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      Container(
-        width: tuile,
-        height: tuile,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(tuile * 0.28),
-          boxShadow: const [
-            BoxShadow(
-                color: Color(0x2E000000), blurRadius: 20, offset: Offset(0, 8)),
-          ],
-        ),
-        child: LogoUbi(largeur: tuile * 0.82),
-      ),
+      TuileUbi(taille: tuile),
       const SizedBox(width: 14),
       Text.rich(
         TextSpan(children: [
@@ -56,4 +43,26 @@ class SignatureUbiFleet extends StatelessWidget {
       ),
     ]);
   }
+}
+
+/// Logo sur sa tuile blanche arrondie. Même dessin que l'écran de lancement
+/// natif (outils/icones/generer.js) : ne pas changer l'un sans l'autre.
+class TuileUbi extends StatelessWidget {
+  final double taille;
+  const TuileUbi({super.key, this.taille = 84});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: taille,
+        height: taille,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(taille * 0.28),
+          boxShadow: const [
+            BoxShadow(color: Color(0x2E000000), blurRadius: 20, offset: Offset(0, 8)),
+          ],
+        ),
+        child: LogoUbi(largeur: taille * 0.82),
+      );
 }

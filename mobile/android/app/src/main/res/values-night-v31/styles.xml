@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12 et plus : écran de lancement du système (fond marine, tuile du logo).
+         L'icône fait 288 dp ; la tuile y mesure 84 dp, comme dans SplashScreen. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">@color/lancement_fond</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/lancement_android12</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/lancement_fond</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/lancement_fond</item>
+    </style>
+</resources>
