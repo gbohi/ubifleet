@@ -23,12 +23,16 @@ function html({ toile, fond = 'transparent', tuile = null, rayon = 0, ombre = fa
     ? `<div style="position:absolute;left:${(toile - tuile) / 2}px;top:${(toile - tuile) / 2}px;width:${tuile}px;height:${tuile}px;
          background:#fff;border-radius:${rayon}px;${ombre ? 'box-shadow:0 8px 20px rgba(0,0,0,.18);' : ''}"></div>`
     : '';
-  const h = logo * 76 / 82;
+  // Le logo est cadré par le SVG lui-même (viewBox élargi à toute la toile) :
+  // pas de position fractionnaire arrondie au pixel par le navigateur.
+  const [vx, vy, vl, vh] = SVG.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
+  const k = toile / logo * vl;
+  const vb = [vx + vl / 2 - k / 2, vy + vh / 2 - k / 2, k, k].join(' ');
+  const svg = SVG.replace(/viewBox="[^"]+"/, `viewBox="${vb}"`)
+    .replace('<svg ', `<svg width="${toile}" height="${toile}" style="position:absolute;left:0;top:0" `);
   return `<html style="background:transparent"><body style="margin:0;background:transparent">
     <div id="c" style="position:relative;width:${toile}px;height:${toile}px;background:${fond};overflow:hidden">${t}
-      <div style="position:absolute;left:${(toile - logo) / 2}px;top:${(toile - h) / 2}px;width:${logo}px;height:${h}px">
-        ${SVG.replace('<svg ', `<svg width="${logo}" height="${h}" `)}
-      </div></div></body></html>`;
+      ${svg}</div></body></html>`;
 }
 
 async function rendre(page, opts, echelle, fichier) {
