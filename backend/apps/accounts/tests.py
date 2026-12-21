@@ -1,5 +1,6 @@
 """UbiFleet — Tests de sécurité des comptes (escalade de privilèges)."""
 
+from django.test import TestCase
 from django.urls import reverse
 from rest_framework.test import APITestCase
 
@@ -257,3 +258,23 @@ class AdministrationTests(UtilisateursMixin, APITestCase):
         self.client.post('/api/v1/auth/permissions/reinitialiser/', {'role': op}, format='json')
         self.client.force_authenticate(self.operateur)
         self.assertEqual(self.client.get('/api/v1/auth/users/').status_code, 403)
+
+
+class CommandesInitialisationTests(TestCase):
+    """init_permissions (ancien nom) = alias de init_roles."""
+
+    def test_init_permissions_alias_de_init_roles(self):
+        from io import StringIO
+        from django.core.management import call_command
+        sortie = StringIO()
+        call_command('init_permissions', stdout=sortie)
+        self.assertIn('remplacée par init_roles', sortie.getvalue())
+        attendu = set(PermissionRole.objects.values_list('role__code', 'module', 'action', 'autorise'))
+        self.assertTrue(Role.objects.filter(code='chauffeur').exists())
+        self.assertGreater(len(attendu), 50)
+        # Relancer init_roles ne change rien : même liste, même résultat
+        call_command('init_roles', '--reset', stdout=StringIO())
+        self.assertEqual(attendu, set(PermissionRole.objects.values_list('role__code', 'module', 'action', 'autorise')))
+        # Les options sont transmises
+        call_command('init_permissions', '--reset', stdout=StringIO())
+        self.assertEqual(len(attendu), PermissionRole.objects.count())

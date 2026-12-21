@@ -1,8 +1,17 @@
 """UbiFleet — Chauffeurs Models"""
 
+import re
 from django.db import models
 from apps.core.fichiers import VALIDATEURS_DOCUMENT, VALIDATEURS_PHOTO
 from apps.core.models import UbiFleetBaseModel
+
+
+# Séparateurs retirés des catégories de permis (« B·C », « B, C », « B/C » → « BC »)
+SEPARATEURS_CATEGORIES = re.compile(r'[\s·.,;/+\-]+')
+
+
+def normaliser_categories(valeur):
+    return SEPARATEURS_CATEGORIES.sub('', valeur or '').upper()
 
 
 class Chauffeur(UbiFleetBaseModel):
@@ -31,7 +40,7 @@ class Chauffeur(UbiFleetBaseModel):
     )
     # Facultatifs : seuls nom, prénom, matricule et agence sont obligatoires
     numero_permis = models.CharField(max_length=50, blank=True, default='')
-    categories_permis = models.CharField(max_length=20, blank=True, default='', help_text="ex: B, B·C, B·C·D")
+    categories_permis = models.CharField(max_length=20, blank=True, default='', help_text="ex : B, BC, BCD, ABCDE (lettres accolées)")
     date_obtention_permis = models.DateField(null=True, blank=True)
     date_expiration_permis = models.DateField(null=True, blank=True)
 

@@ -211,3 +211,28 @@ class ImportChauffeursTests(UtilisateursMixin, APITestCase):
         r = self.client.post('/api/v1/chauffeurs/', {'matricule': 'X9', 'nom': 'N', 'prenom': 'P',
                                                      'agence': str(self.agence_a.id)}, format='json')
         self.assertEqual(r.status_code, 201, r.data)
+
+
+class CategoriesPermisTests(UtilisateursMixin, APITestCase):
+    """Catégories de permis : lettres accolées, sans « · »."""
+
+    def test_normalisation(self):
+        from .models import normaliser_categories
+        for brut, propre in [('B·C', 'BC'), ('b, c, d', 'BCD'), ('A B C D E', 'ABCDE'),
+                             ('B/D', 'BD'), ('ABCDE', 'ABCDE'), ('', '')]:
+            self.assertEqual(normaliser_categories(brut), propre)
+        self.client.force_authenticate(self.responsable_flotte)
+        r = self.client.post('/api/v1/chauffeurs/', {'matricule': 'CP-1', 'nom': 'N', 'prenom': 'P',
+                                                     'categories_permis': 'b·d', 'agence': str(self.agence_a.id)},
+                             format='json')
+        self.assertEqual((r.status_code, r.data.get('categories_permis')), (201, 'BD'))
+
+    def test_migration_des_valeurs_existantes(self):
+        import importlib
+        from django.apps import apps as registre
+        migration = importlib.import_module('apps.chauffeurs.migrations.0004_categories_permis_sans_separateur')
+        c = Chauffeur.objects.create(matricule='CP-2', nom='N', prenom='P', agence=self.agence_a)
+        Chauffeur.objects.filter(pk=c.pk).update(categories_permis='B·C·D')
+        migration.accoler_categories(registre, None)
+        c.refresh_from_db()
+        self.assertEqual(c.categories_permis, 'BCD')

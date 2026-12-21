@@ -127,7 +127,14 @@ export class ChauffeurFormComponent implements OnInit {
     ? [...this.statutsDisponibles, { value: 'depart', label: 'Départ' }] : this.statutsDisponibles);
   private statutInitial = signal('');
 
-  readonly categoriesPermis = ['B', 'C', 'D', 'B·C', 'B·D', 'C·D', 'B·C·D'];
+  readonly categoriesPermis = ['B', 'C', 'D', 'BC', 'BD', 'CD', 'BCD', 'ABCDE'];
+  /** Catégories proposées : la valeur enregistrée reste choisissable même hors liste. */
+  categoriesProposees = computed(() => {
+    const actuelle = this.categorieInitiale();
+    return actuelle && !this.categoriesPermis.includes(actuelle)
+      ? [...this.categoriesPermis, actuelle] : this.categoriesPermis;
+  });
+  private categorieInitiale = signal('');
 
   form = this.fb.group({
     nom:                  ['', [Validators.required, Validators.maxLength(100)]],
@@ -184,6 +191,7 @@ export class ChauffeurFormComponent implements OnInit {
             notes:                  (c as any).notes ?? '',
           });
           this.statutInitial.set(c.statut);
+          this.categorieInitiale.set(c.categories_permis ?? '');
           this.accesExistant.set(c.acces_mobile ?? null);
           this.loading.set(false);
         },

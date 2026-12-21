@@ -4,7 +4,7 @@ import os
 
 from rest_framework import serializers
 from apps.core.referentiels import valider_code_referentiel
-from .models import Chauffeur, DocumentChauffeur
+from .models import Chauffeur, DocumentChauffeur, normaliser_categories
 
 
 class ChauffeurSerializer(serializers.ModelSerializer):
@@ -52,6 +52,10 @@ class ChauffeurSerializer(serializers.ModelSerializer):
         if qs.exists():
             raise serializers.ValidationError(f"Le matricule « {value} » est déjà attribué à un autre chauffeur.")
         return value
+
+    def validate_categories_permis(self, value):
+        """Lettres accolées, en majuscules : « b·c », « B, C » ou « B C » → « BC »."""
+        return normaliser_categories(value)
 
     def validate_statut(self, value):
         if value == Chauffeur.Statut.DEPART and (not self.instance or self.instance.statut != value):

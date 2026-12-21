@@ -179,7 +179,7 @@
                 <label class="form-label">Catégorie(s)</label>
                 <select formControlName="categories_permis" class="form-control">
                   <option value="">—</option>
-                  @for (cat of categoriesPermis; track cat) {
+                  @for (cat of categoriesProposees(); track cat) {
                     <option [value]="cat">{{ cat }}</option>
                   }
                 </select>
