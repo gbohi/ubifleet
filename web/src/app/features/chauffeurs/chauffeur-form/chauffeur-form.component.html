@@ -251,6 +251,42 @@
           </div>
         </div>
 
+        <!-- Section Application mobile -->
+        <div class="form-section">
+          <div class="section-header">
+            <div class="section-icon"><i class="fas fa-mobile-alt"></i></div>
+            <div>
+              <div class="section-title">Application mobile</div>
+              <div class="section-sub">Connexion du chauffeur avec son matricule</div>
+            </div>
+          </div>
+          <div class="section-body">
+            @if (accesExistant(); as a) {
+              <p class="acces-etat">
+                <i class="fas" [class.fa-check-circle]="a.actif" [class.fa-ban]="!a.actif"></i>
+                {{ a.actif ? 'Ce chauffeur a un accès actif.' : 'Son accès est désactivé.' }}
+                Gérez-le (mot de passe, désactivation) depuis sa fiche.
+              </p>
+            } @else {
+              <label class="acces-case" [class.acces-case--off]="!statutPermetAcces()">
+                <input type="checkbox" [checked]="donnerAcces()" [disabled]="!statutPermetAcces()"
+                       (change)="donnerAcces.set($any($event.target).checked)">
+                <span>
+                  <strong>Donner accès à l'application mobile</strong>
+                  <small>
+                    @if (statutPermetAcces()) {
+                      Identifiant : le matricule{{ f['matricule'].value ? ' (' + f['matricule'].value.trim().toUpperCase() + ')' : '' }}.
+                      Un mot de passe provisoire s'affichera après l'enregistrement, à remettre au chauffeur.
+                    } @else {
+                      Impossible pour un chauffeur suspendu ou parti.
+                    }
+                  </small>
+                </span>
+              </label>
+            }
+          </div>
+        </div>
+
         <!-- Section Documents -->
         <div class="form-section">
           <div class="section-header">

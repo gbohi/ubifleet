@@ -1,5 +1,6 @@
 """UbiFleet — Accounts Serializers"""
 
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from django.contrib.auth.password_validation import validate_password
@@ -75,8 +76,9 @@ class UserSerializer(serializers.ModelSerializer):
             'id', 'email', 'username', 'first_name', 'last_name',
             'full_name', 'role', 'role_detail', 'agence', 'agence_detail',
             'telephone', 'matricule', 'avatar', 'is_active', 'date_joined', 'last_login',
+            'doit_changer_mdp',
         ]
-        read_only_fields = ['id', 'date_joined', 'last_login']
+        read_only_fields = ['id', 'date_joined', 'last_login', 'doit_changer_mdp']
 
 
 class RoleAssignmentMixin:
@@ -167,14 +169,23 @@ class ResetProfileSerializer(serializers.ModelSerializer):
 
 
 class ChangePasswordSerializer(serializers.Serializer):
-    old_password = serializers.CharField(required=True)
-    new_password = serializers.CharField(required=True, validators=[validate_password])
+    # Facultatif juste après une connexion avec le mot de passe provisoire
+    old_password = serializers.CharField(required=False, allow_blank=True)
+    new_password = serializers.CharField(required=True)
 
-    def validate_old_password(self, value):
+    def validate(self, attrs):
         user = self.context['request'].user
-        if not user.check_password(value):
-            raise serializers.ValidationError("Ancien mot de passe incorrect.")
-        return value
+        ancien = attrs.get('old_password') or ''
+        if not user.doit_changer_mdp and not user.check_password(ancien):
+            raise serializers.ValidationError({'old_password': "Ancien mot de passe incorrect."})
+        nouveau = attrs['new_password']
+        if user.check_password(nouveau):
+            raise serializers.ValidationError({'new_password': "Choisissez un mot de passe différent de l'actuel."})
+        try:
+            validate_password(nouveau, user)
+        except DjangoValidationError as e:
+            raise serializers.ValidationError({'new_password': list(e.messages)})
+        return attrs
 
 
 class PermissionRoleSerializer(serializers.ModelSerializer):

@@ -21,6 +21,10 @@ class AuthProvider extends ChangeNotifier {
   String? get error => _error;
   bool get isLoggedIn => _user != null;
 
+  /// Mot de passe provisoire : l'écran « Choisissez votre mot de passe »
+  /// remplace l'application tant qu'il n'est pas changé
+  bool get doitChangerMdp => _user?.doitChangerMdp ?? false;
+
   /// Tests : session ouverte sans serveur
   @visibleForTesting
   set utilisateurPourTest(AuthUser? u) {
@@ -30,6 +34,13 @@ class AuthProvider extends ChangeNotifier {
 
   AuthProvider() {
     // Refresh token refusé par le serveur → retour à l'écran de connexion
+    apiClient.onMotDePasseProvisoire = () {
+      final u = _user;
+      if (u != null && !u.doitChangerMdp) {
+        _user = u.avecMotDePasseProvisoire(true);
+        notifyListeners();
+      }
+    };
     apiClient.onSessionExpiree = () {
       notificationService.oublierTokenLocal();
       if (_user != null) {
@@ -80,11 +91,32 @@ class AuthProvider extends ChangeNotifier {
     try {
       _user = await authService.login(identifiant, motDePasse);
       // Sans attendre : l'envoi du jeton de notification ne bloque pas l'écran
-      notificationService.registerTokenAfterLogin();
+      // (refusé tant que le mot de passe est provisoire : envoyé après)
+      if (!doitChangerMdp) notificationService.registerTokenAfterLogin();
       return true;
     } catch (e) {
       _error = messageErreurConnexion(e);
       return false;
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
+
+  /// Remplace le mot de passe provisoire. Renvoie le message d'erreur à
+  /// afficher, ou null si c'est fait.
+  Future<String?> choisirMotDePasse(String nouveau) async {
+    if (_loading) return null;
+    _loading = true;
+    notifyListeners();
+    try {
+      final u = await authService.choisirMotDePasse(nouveau);
+      // Changement accepté : l'indicateur est levé (même si le profil relu tarde)
+      _user = (u ?? _user)?.avecMotDePasseProvisoire(false);
+      notificationService.registerTokenAfterLogin();
+      return null;
+    } catch (e) {
+      return messageErreurApi(e) ?? "Le mot de passe n'a pas pu être enregistré.";
     } finally {
       _loading = false;
       notifyListeners();
@@ -123,3 +155,4 @@ String messageErreurConnexion(Object e) {
   }
   return messageErreurApi(e) ?? 'Une erreur est survenue.';
 }
+

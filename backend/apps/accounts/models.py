@@ -108,6 +108,9 @@ class User(AbstractUser):
                                  verbose_name="Matricule",
                                  help_text="Permet de se connecter avec le matricule au lieu de l'e-mail.")
     avatar    = models.ImageField(upload_to='avatars/', null=True, blank=True)
+    # Mot de passe provisoire (accès créé depuis la fiche chauffeur) : à
+    # remplacer avant toute autre action.
+    doit_changer_mdp = models.BooleanField(default=False, verbose_name="Doit changer son mot de passe")
     is_active = models.BooleanField(default=True)
 
     # Désactiver les M2M groupes et permissions Django

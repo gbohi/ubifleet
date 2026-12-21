@@ -28,6 +28,10 @@ class AuthUser {
   final String? agenceNom;
   final String? agenceCode;
 
+  /// Mot de passe provisoire (accès créé par le gestionnaire) : à remplacer
+  /// avant d'utiliser l'application
+  final bool doitChangerMdp;
+
   const AuthUser({
     required this.id,
     required this.email,
@@ -40,6 +44,7 @@ class AuthUser {
     this.agenceId,
     this.agenceNom,
     this.agenceCode,
+    this.doitChangerMdp = false,
   });
 
   String get nomComplet => '$prenom $nom'.trim();
@@ -75,6 +80,23 @@ class AuthUser {
       agenceId: texte(json['agence']),
       agenceNom: agence is Map ? texte(agence['nom']) : null,
       agenceCode: agence is Map ? texte(agence['code']) : null,
+      doitChangerMdp: json['doit_changer_mdp'] == true,
     );
   }
+
+  /// Même profil, indicateur « mot de passe provisoire » changé
+  AuthUser avecMotDePasseProvisoire(bool provisoire) => AuthUser(
+        id: id,
+        email: email,
+        prenom: prenom,
+        nom: nom,
+        telephone: telephone,
+        avatarUrl: avatarUrl,
+        roleCode: roleCode,
+        roleNom: roleNom,
+        agenceId: agenceId,
+        agenceNom: agenceNom,
+        agenceCode: agenceCode,
+        doitChangerMdp: provisoire,
+      );
 }

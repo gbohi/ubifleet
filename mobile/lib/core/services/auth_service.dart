@@ -10,8 +10,7 @@ import '../../shared/models/utilisateur.dart';
 class AuthService {
   /// Connexion : enregistre les jetons puis renvoie le profil.
   ///
-  /// Le serveur identifie aujourd'hui l'utilisateur par son e-mail ;
-  /// la connexion par matricule sera ajoutée côté serveur (même champ).
+  /// L'identifiant est l'e-mail ou le matricule (même champ côté serveur).
   Future<AuthUser> login(String identifiant, String motDePasse) async {
     final res = await Dio(BaseOptions(
       connectTimeout: const Duration(seconds: 15),
@@ -43,6 +42,19 @@ class AuthService {
     final data = res.data as Map<String, dynamic>;
     await _garderProfil(data);
     return AuthUser.fromJson(data);
+  }
+
+  /// Remplace le mot de passe provisoire (l'ancien n'est pas redemandé
+  /// juste après la connexion) puis recharge le profil (null si le
+  /// rechargement échoue : le mot de passe est changé quand même).
+  Future<AuthUser?> choisirMotDePasse(String nouveau) async {
+    await apiClient.put('/auth/me/password/',
+        data: {'old_password': '', 'new_password': nouveau});
+    try {
+      return await me();
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Profil gardé pour ouvrir l'application sans réseau (mode hors ligne)

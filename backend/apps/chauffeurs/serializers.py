@@ -14,6 +14,7 @@ class ChauffeurSerializer(serializers.ModelSerializer):
     statut_display = serializers.CharField(source='get_statut_display', read_only=True)
     agence_nom = serializers.CharField(source='agence.nom', read_only=True)
     vehicule_actuel = serializers.SerializerMethodField()
+    acces_mobile = serializers.SerializerMethodField()
 
     class Meta:
         model = Chauffeur
@@ -24,13 +25,17 @@ class ChauffeurSerializer(serializers.ModelSerializer):
             'date_obtention_permis', 'date_expiration_permis',
             'permis_expire', 'jours_expiration_permis',
             'agence', 'agence_nom', 'statut', 'statut_display',
-            'vehicule_actuel', 'notes', 'created_at', 'nb_documents', 'documents_expires',
+            'vehicule_actuel', 'notes', 'created_at', 'nb_documents', 'documents_expires', 'acces_mobile',
         ]
         # Photo : envoyée par /chauffeurs/{id}/photo/ (multipart)
         read_only_fields = ['created_at', 'photo']
 
     nb_documents = serializers.SerializerMethodField()
     documents_expires = serializers.SerializerMethodField()
+
+    def get_acces_mobile(self, obj):
+        from .acces import etat
+        return etat(obj)
 
     def get_nb_documents(self, obj):
         return len(obj.documents.all())

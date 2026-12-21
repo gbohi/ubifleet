@@ -185,3 +185,16 @@
   img { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto; border-radius: 8px; } }
 .apercu-pied { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; }
 a.sinistre-ref { color: var(--navy); font-weight: 700; text-decoration: none; &:hover { text-decoration: underline; } }
+
+// Application mobile
+.carte-acces {
+  .card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card-title i { color: var(--green-dark); margin-right: 6px; }
+}
+.acces-aide { font-size: 12px; color: var(--gray-400); }
+.acces-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.acces-couper:hover:not(:disabled) { color: var(--danger); border-color: var(--danger); }
+.acces-vide { margin: 0 0 14px; font-size: 13px; color: var(--gray-600); line-height: 1.5; }
+.acces-erreur, .acces-message { margin-top: 12px; font-size: 12.5px; display: flex; gap: 6px; align-items: center; }
+.acces-erreur { color: var(--danger); }
+.acces-message { color: var(--green-dark); }

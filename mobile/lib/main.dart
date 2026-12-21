@@ -11,6 +11,7 @@ import 'package:provider/provider.dart';
 
 import 'core/services/hors_ligne.dart';
 import 'core/services/notification_service.dart';
+import 'features/auth/choix_mot_de_passe_screen.dart';
 import 'features/auth/login_screen.dart';
 import 'features/main_shell.dart';
 import 'features/splash/splash_screen.dart';
@@ -109,7 +110,10 @@ class _AuthGateState extends State<_AuthGate> {
     } catch (e) {
       debugPrint('⚠️ Restauration de session impossible : $e');
     }
-    if (etat == EtatSession.connecte && !horsLigne.deconnecte) {
+    if (etat == EtatSession.connecte &&
+        !horsLigne.deconnecte &&
+        mounted &&
+        !context.read<AuthProvider>().doitChangerMdp) {
       notificationService.registerTokenAfterLogin();
     }
     if (!mounted) return;
@@ -138,7 +142,11 @@ class _AuthGateState extends State<_AuthGate> {
           WidgetsBinding.instance.addPostFrameCallback(
               (_) => navigatorKey.currentState?.popUntil((r) => r.isFirst));
         }
-        return auth.isLoggedIn ? const MainShell() : const LoginScreen();
+        if (!auth.isLoggedIn) return const LoginScreen();
+        // Mot de passe provisoire : à remplacer avant tout le reste
+        return auth.doitChangerMdp
+            ? const ChoixMotDePasseScreen()
+            : const MainShell();
       },
     );
   }

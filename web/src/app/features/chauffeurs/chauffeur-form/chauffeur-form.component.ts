@@ -6,9 +6,10 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { FormBuilder, Validators, ReactiveFormsModule } from '@angular/forms';
 import { ChauffeurApiService, AgenceApiService, ParametrageApiService } from '../../../core/services/api.service';
-import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
-import { Agence } from '../../../core/models';
+import { Observable, forkJoin, of } from 'rxjs';
+import { catchError, map } from 'rxjs/operators';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { AccesMobile, Agence, FicheAcces } from '../../../core/models';
 import { messageErreurApi } from '../../../core/services/fenetre-saisie.service';
 
 @Component({
@@ -64,19 +65,38 @@ export class ChauffeurFormComponent implements OnInit {
     return 'fas fa-file-alt';
   }
 
+  // ── Accès à l'application mobile ──
+  accesExistant = signal<AccesMobile | null>(null);
+  donnerAcces = signal(false);
+
+  /** Crée l'accès si la case est cochée ; un échec n'annule pas le chauffeur. */
+  private creerAccesSiDemande(id: string): Observable<{ fiche?: FicheAcces; erreur?: string }> {
+    if (!this.donnerAcces() || this.accesExistant() || !this.statutPermetAcces()) return of({});
+    return this.chauffeurApi.creerAcces(id).pipe(
+      map(r => ({ fiche: r as FicheAcces })),
+      catchError(err => of({ erreur: messageErreurApi(err, "création de l'accès impossible") })));
+  }
+
   /** Envoie les documents choisis puis ouvre la fiche ; un échec n'annule pas le chauffeur. */
-  private envoyerDocuments(id: string): void {
+  private envoyerDocuments(id: string, acces: { fiche?: FicheAcces; erreur?: string } = {}): void {
+    // La fiche ouvre les identifiants à remettre (affichés une seule fois)
+    const ouvrir = () => this.router.navigate(['/chauffeurs', id],
+      acces.fiche ? { state: { fichesAcces: [acces.fiche] } } : {});
     const fin = (echecs: string[]) => {
       this.saving.set(false);
       const base = this.isEditMode() ? 'Chauffeur modifié avec succès.' : 'Chauffeur créé avec succès.';
-      if (echecs.length) {
+      const problemes = [
+        ...(echecs.length ? [`Document(s) non joint(s) : ${echecs.join(' ; ')}. Ajoutez-les depuis l'onglet Documents.`] : []),
+        ...(acces.erreur ? [`Accès mobile non créé : ${acces.erreur}. Réessayez depuis la fiche.`] : []),
+      ];
+      if (problemes.length) {
         this.aEnvoyer.set([]);
-        this.error.set(`${base} Document(s) non joint(s) : ${echecs.join(' ; ')}. Ajoutez-les depuis l'onglet Documents.`);
-        setTimeout(() => this.router.navigate(['/chauffeurs', id]), 4000);
+        this.error.set(`${base} ${problemes.join(' ')}`);
+        setTimeout(ouvrir, 4000);
         return;
       }
       this.success.set(base);
-      setTimeout(() => this.router.navigate(['/chauffeurs', id]), 1200);
+      setTimeout(ouvrir, acces.fiche ? 400 : 1200);
     };
     const docs = this.aEnvoyer();
     if (!docs.length) { fin([]); return; }
@@ -129,6 +149,9 @@ export class ChauffeurFormComponent implements OnInit {
 
   get f() { return this.form.controls; }
 
+  private statut = toSignal(this.form.controls.statut.valueChanges, { initialValue: this.form.controls.statut.value });
+  statutPermetAcces = computed(() => !['suspendu', 'depart'].includes(this.statut() ?? ''));
+
   ngOnInit(): void {
     this.parametrageApi.getTypesDocumentChauffeur().subscribe({
       next: l => this.typesDocument.set(l.filter(t => t.actif).map(t => ({ value: t.code, label: t.libelle }))),
@@ -161,6 +184,7 @@ export class ChauffeurFormComponent implements OnInit {
             notes:                  (c as any).notes ?? '',
           });
           this.statutInitial.set(c.statut);
+          this.accesExistant.set(c.acces_mobile ?? null);
           this.loading.set(false);
         },
         error: () => {
@@ -199,7 +223,7 @@ export class ChauffeurFormComponent implements OnInit {
       : this.chauffeurApi.create(payload);
 
     req.subscribe({
-      next: (c) => this.envoyerDocuments(c.id),
+      next: (c) => this.creerAccesSiDemande(c.id).subscribe(acces => this.envoyerDocuments(c.id, acces)),
       error: (err) => {
         this.saving.set(false);
         if (err?.error && typeof err.error === 'object') {

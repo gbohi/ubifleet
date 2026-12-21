@@ -8,9 +8,18 @@ export const authGuard: CanActivateFn = () => {
   const router = inject(Router);
 
   if (auth.isLoggedIn()) {
-    return true;
+    // Mot de passe provisoire : à remplacer avant tout le reste
+    return auth.doitChangerMotDePasse() ? router.createUrlTree(['/premiere-connexion']) : true;
   }
   return router.createUrlTree(['/auth/login']);
+};
+
+/** Écran « Choisissez votre mot de passe » : connecté, mot de passe provisoire. */
+export const premiereConnexionGuard: CanActivateFn = () => {
+  const auth   = inject(AuthService);
+  const router = inject(Router);
+  if (!auth.isLoggedIn()) return router.createUrlTree(['/auth/login']);
+  return auth.doitChangerMotDePasse() ? true : router.createUrlTree(['/dashboard']);
 };
 
 export const publicGuard: CanActivateFn = () => {

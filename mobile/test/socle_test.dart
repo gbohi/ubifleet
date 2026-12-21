@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:ubifleet/core/api/api_client.dart';
+import 'package:ubifleet/features/auth/choix_mot_de_passe_screen.dart';
 import 'package:ubifleet/features/auth/login_screen.dart';
 import 'package:ubifleet/features/main_shell.dart';
 import 'package:ubifleet/shared/models/utilisateur.dart';
@@ -60,6 +61,19 @@ void main() {
       expect(u.agenceId, '7');
     });
 
+    test('mot de passe provisoire', () {
+      final u = AuthUser.fromJson({
+        'id': 'c1', 'email': 'ch-7@chauffeurs.ubifleet', 'first_name': 'Ali',
+        'doit_changer_mdp': true,
+        'role_detail': {'code': 'chauffeur', 'nom': 'Chauffeur'},
+      });
+      expect(u.doitChangerMdp, isTrue);
+      final apres = u.avecMotDePasseProvisoire(false);
+      expect(apres.doitChangerMdp, isFalse);
+      expect((apres.prenom, apres.roleCode), ('Ali', 'chauffeur'));
+      expect(AuthUser.fromJson({'id': 1, 'email': 'x@y.ci'}).doitChangerMdp, isFalse);
+    });
+
     test('sans nom ni agence', () {
       final u = AuthUser.fromJson({'id': 1, 'email': 'chef@ubi.ci'});
       expect(u.initiales, 'C');
@@ -95,6 +109,27 @@ void main() {
           type: DioExceptionType.connectionError);
       expect(messageErreurApi(e), contains('Impossible de contacter'));
     });
+  });
+
+  testWidgets('premier mot de passe : longueur et confirmation contrôlées',
+      (tester) async {
+    final auth = AuthProvider()
+      ..utilisateurPourTest = AuthUser.fromJson({
+        'id': 'c1', 'email': 'a@b.ci', 'first_name': 'Ali', 'doit_changer_mdp': true,
+      });
+    await tester.pumpWidget(_app(auth, const ChoixMotDePasseScreen()));
+    expect(find.text('Bienvenue Ali !'), findsOneWidget);
+    final champs = find.byType(TextFormField);
+    await tester.enterText(champs.at(0), 'court');
+    await tester.tap(find.text('Enregistrer et continuer'));
+    await tester.pump();
+    expect(find.text('Au moins $longueurMinMotDePasse caractères'), findsWidgets);
+    await tester.enterText(champs.at(0), 'Route-Bouake-2027');
+    await tester.enterText(champs.at(1), 'Route-Bouake-2028');
+    await tester.tap(find.text('Enregistrer et continuer'));
+    await tester.pump();
+    expect(find.text('Les deux mots de passe sont différents'), findsOneWidget);
+    expect(find.text('Se déconnecter'), findsOneWidget);
   });
 
   testWidgets('connexion : champs obligatoires', (tester) async {

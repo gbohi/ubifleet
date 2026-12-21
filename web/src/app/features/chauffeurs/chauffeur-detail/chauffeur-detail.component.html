@@ -276,6 +276,74 @@
               </table>
             </div>
           </div>
+
+          <!-- Application mobile -->
+          <div class="card carte-acces">
+            <div class="card-header">
+              <div class="card-title"><i class="fas fa-mobile-alt"></i> Application mobile</div>
+              @if (c.acces_mobile; as a) {
+                <span class="badge" [class.badge-green]="a.actif" [class.badge-gray]="!a.actif">
+                  {{ a.actif ? 'Accès actif' : 'Accès désactivé' }}
+                </span>
+              } @else {
+                <span class="badge badge-gray">Aucun accès</span>
+              }
+            </div>
+            <div class="card-body">
+              @if (c.acces_mobile; as a) {
+                <table class="info-table">
+                  <tr>
+                    <td class="info-label">Identifiant</td>
+                    <td class="info-value"><strong>{{ a.identifiant }}</strong>&nbsp;<span class="acces-aide">(le matricule)</span></td>
+                  </tr>
+                  <tr>
+                    <td class="info-label">Mot de passe</td>
+                    <td class="info-value">
+                      @if (a.doit_changer_mdp) {
+                        <span class="badge badge-warning">Provisoire</span>&nbsp;<span class="acces-aide">à changer à la 1re connexion</span>
+                      } @else { Choisi par le chauffeur }
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="info-label">Dernière connexion</td>
+                    <td class="info-value">{{ a.derniere_connexion ? (a.derniere_connexion | date:'dd/MM/yyyy HH:mm') : 'Jamais' }}</td>
+                  </tr>
+                </table>
+                <div class="acces-actions">
+                  <button class="btn btn-outline btn-sm" type="button" (click)="reinitialiserAcces()" [disabled]="accesEnCours()">
+                    <i class="fas fa-key"></i> Réinitialiser le mot de passe
+                  </button>
+                  @if (a.actif) {
+                    <button class="btn btn-outline btn-sm acces-couper" type="button" (click)="basculerAcces(false)" [disabled]="accesEnCours()">
+                      <i class="fas fa-ban"></i> Désactiver
+                    </button>
+                  } @else {
+                    <button class="btn btn-outline btn-sm" type="button" (click)="basculerAcces(true)"
+                            [disabled]="accesEnCours() || !statutPermetAcces(c)"
+                            [title]="statutPermetAcces(c) ? '' : 'Remettez d\'abord le chauffeur en poste'">
+                      <i class="fas fa-check"></i> Réactiver
+                    </button>
+                  }
+                </div>
+              } @else {
+                <p class="acces-vide">
+                  @if (statutPermetAcces(c)) {
+                    Ce chauffeur ne peut pas encore se connecter. Son identifiant sera son matricule
+                    (<strong>{{ c.matricule }}</strong>) ; un mot de passe provisoire vous sera donné, à lui remettre.
+                  } @else {
+                    Pas d'accès possible pour un chauffeur « {{ c.statut_display }} ».
+                  }
+                </p>
+                @if (statutPermetAcces(c)) {
+                  <button class="btn btn-green btn-sm" type="button" (click)="creerAcces()" [disabled]="accesEnCours()">
+                    <i class="fas fa-mobile-alt"></i> Donner accès à l'application
+                  </button>
+                }
+              }
+              @if (accesErreur()) { <div class="acces-erreur"><i class="fas fa-exclamation-circle"></i> {{ accesErreur() }}</div> }
+              @if (accesMessage()) { <div class="acces-message"><i class="fas fa-check-circle"></i> {{ accesMessage() }}</div> }
+            </div>
+          </div>
         </div>
       </div>
     }
@@ -544,5 +612,9 @@
   }
 
 
+  }
+
+  @if (fichesAcces(); as fiches) {
+    <ubi-fiches-acces [fiches]="fiches" (fermer)="fichesAcces.set(null)" />
   }
 </div>

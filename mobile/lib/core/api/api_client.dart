@@ -80,6 +80,10 @@ class ApiClient {
   /// l'application revient à l'écran de connexion.
   void Function()? onSessionExpiree;
 
+  /// Le serveur refuse tout tant que le mot de passe provisoire n'est pas
+  /// remplacé (403, code « mot_de_passe_provisoire »)
+  void Function()? onMotDePasseProvisoire;
+
   ApiClient() {
     _dio = Dio(BaseOptions(
       baseUrl: AppConfig.apiBaseUrl,
@@ -115,6 +119,12 @@ class ApiClient {
               return handler.next(e);
             }
           }
+        }
+        final data = error.response?.data;
+        if (error.response?.statusCode == 403 &&
+            data is Map &&
+            data['code'] == codeMotDePasseProvisoire) {
+          onMotDePasseProvisoire?.call();
         }
         handler.next(error);
       },
@@ -209,6 +219,9 @@ class ApiClient {
   Future<Response> patch(String path, {dynamic data}) =>
       _dio.patch(path, data: data);
 
+  Future<Response> put(String path, {dynamic data}) =>
+      _dio.put(path, data: data);
+
   Future<Response> delete(String path,
           {dynamic data, Map<String, dynamic>? params}) =>
       _dio.delete(path, data: data, queryParameters: params);
@@ -218,6 +231,9 @@ class ApiClient {
           {Map<String, String>? headers}) =>
       _dio.post(path, data: data, options: Options(headers: headers));
 }
+
+/// Réponse du serveur quand le mot de passe provisoire n'est pas encore changé
+const codeMotDePasseProvisoire = 'mot_de_passe_provisoire';
 
 // Singleton
 final apiClient = ApiClient();

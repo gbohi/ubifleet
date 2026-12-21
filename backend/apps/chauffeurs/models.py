@@ -59,6 +59,16 @@ class Chauffeur(UbiFleetBaseModel):
     def __str__(self):
         return f"{self.matricule} — {self.nom_complet}"
 
+    def save(self, *args, **kwargs):
+        # Le compte de l'application mobile suit la fiche (nom, agence, statut)
+        ancien_statut = None
+        if self.user_id and not self._state.adding:
+            ancien_statut = Chauffeur.objects.filter(pk=self.pk).values_list('statut', flat=True).first()
+        super().save(*args, **kwargs)
+        if self.user_id:
+            from .acces import synchroniser
+            synchroniser(self, ancien_statut)
+
     @property
     def nom_complet(self):
         return f"{self.prenom} {self.nom}"

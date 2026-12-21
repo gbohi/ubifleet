@@ -7,7 +7,7 @@ import {
   Vehicule, VehiculeDetail, ReleveKilometrage, AffectationVehicule, UbiUser, Role, HistoriqueImmatriculation, PleinCarburant, Station,
   Intervention, Prestataire, SuiviPneus, Sinistre, ContratAssurance, Assureur,
   Chauffeur, BudgetAnnuel, Depense, Alerte, DashboardData,
-  PaginatedResponse, Agence, User, DocumentChauffeur,
+  PaginatedResponse, Agence, User, DocumentChauffeur, AccesMobile, FicheAcces,
 } from '../models';
 
 const API = environment.apiUrl;
@@ -657,6 +657,22 @@ export class ChauffeurApiService extends ApiBaseService {
   }
   supprimerPhoto(id: string): Observable<Chauffeur> {
     return this.http.delete<Chauffeur>(`${API}/chauffeurs/${id}/photo/`);
+  }
+  // ── Accès à l'application mobile (le mot de passe provisoire n'est renvoyé qu'ici) ──
+  creerAcces(id: string): Observable<FicheAcces & { acces_mobile: AccesMobile }> {
+    return this.http.post<FicheAcces & { acces_mobile: AccesMobile }>(`${API}/chauffeurs/${id}/acces/`, {});
+  }
+  reinitialiserAcces(id: string): Observable<FicheAcces & { acces_mobile: AccesMobile }> {
+    return this.http.post<FicheAcces & { acces_mobile: AccesMobile }>(`${API}/chauffeurs/${id}/acces/reinitialiser/`, {});
+  }
+  activerAcces(id: string, actif: boolean): Observable<{ acces_mobile: AccesMobile; detail: string }> {
+    return this.http.post<{ acces_mobile: AccesMobile; detail: string }>(`${API}/chauffeurs/${id}/acces/activer/`, { actif });
+  }
+  /** Accès manquants des chauffeurs en poste (mêmes filtres que la liste). */
+  creerAccesLot(filtres?: Record<string, any>): Observable<{ fiches: FicheAcces[]; erreurs: string[]; detail: string }> {
+    const params = filtres ? this.buildParams(filtres) : undefined;
+    return this.http.post<{ fiches: FicheAcces[]; erreurs: string[]; detail: string }>(
+      `${API}/chauffeurs/acces_lot/`, {}, { params });
   }
   importerExcel(fichier: File): Observable<any> {
     const fd = new FormData();

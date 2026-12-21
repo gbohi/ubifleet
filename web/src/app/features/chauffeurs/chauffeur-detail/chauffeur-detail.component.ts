@@ -7,7 +7,8 @@ import { Router, RouterLink } from '@angular/router';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ChauffeurApiService, ParametrageApiService, VehiculeApiService } from '../../../core/services/api.service';
-import { Chauffeur, AffectationVehicule, DocumentChauffeur } from '../../../core/models';
+import { Chauffeur, AffectationVehicule, DocumentChauffeur, FicheAcces } from '../../../core/models';
+import { FichesAccesComponent } from '../../../shared/fiches-acces/fiches-acces.component';
 import { messageErreurApi } from '../../../core/services/fenetre-saisie.service';
 
 /** Extensions acceptées (mêmes que le serveur) et taille maximale. */
@@ -18,7 +19,7 @@ type Onglet = 'infos' | 'documents' | 'historique' | 'vehicules';
 @Component({
   selector: 'ubi-chauffeur-detail',
   standalone: true,
-  imports: [RouterLink, DatePipe, DecimalPipe, ReactiveFormsModule],
+  imports: [RouterLink, DatePipe, DecimalPipe, ReactiveFormsModule, FichesAccesComponent],
   templateUrl: './chauffeur-detail.component.html',
   styleUrls: ['./chauffeur-detail.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +40,49 @@ export class ChauffeurDetailComponent implements OnInit {
   private parametrageApi = inject(ParametrageApiService);
   readonly acceptDocuments = EXTENSIONS_DOCUMENT.map(e => '.' + e).join(',');
   readonly acceptPhoto = EXTENSIONS_PHOTO.map(e => '.' + e).join(',');
+
+  // ── Accès à l'application mobile ──
+  fichesAcces  = signal<FicheAcces[] | null>(null);
+  accesEnCours = signal(false);
+  accesErreur  = signal('');
+  accesMessage = signal('');
+
+  statutPermetAcces(c: Chauffeur): boolean { return !['suspendu', 'depart'].includes(c.statut); }
+
+  private apresAcces(acces: Chauffeur['acces_mobile'], message = ''): void {
+    this.chauffeur.update(c => c ? { ...c, acces_mobile: acces } : c);
+    this.accesEnCours.set(false);
+    this.accesMessage.set(message);
+  }
+  private echecAcces(err: unknown): void {
+    this.accesEnCours.set(false);
+    this.accesErreur.set(messageErreurApi(err, 'Opération impossible.'));
+  }
+  private lancerAcces(): void { this.accesEnCours.set(true); this.accesErreur.set(''); this.accesMessage.set(''); }
+
+  creerAcces(): void {
+    this.lancerAcces();
+    this.chauffeurApi.creerAcces(this.id()).subscribe({
+      next: r => { this.apresAcces(r.acces_mobile); this.fichesAcces.set([r]); },
+      error: err => this.echecAcces(err),
+    });
+  }
+  reinitialiserAcces(): void {
+    if (!confirm("Donner un nouveau mot de passe provisoire ? L'ancien ne fonctionnera plus et le chauffeur sera déconnecté.")) return;
+    this.lancerAcces();
+    this.chauffeurApi.reinitialiserAcces(this.id()).subscribe({
+      next: r => { this.apresAcces(r.acces_mobile); this.fichesAcces.set([r]); },
+      error: err => this.echecAcces(err),
+    });
+  }
+  basculerAcces(actif: boolean): void {
+    if (!actif && !confirm("Désactiver l'accès ? Le chauffeur ne pourra plus se connecter à l'application.")) return;
+    this.lancerAcces();
+    this.chauffeurApi.activerAcces(this.id(), actif).subscribe({
+      next: r => this.apresAcces(r.acces_mobile, r.detail),
+      error: err => this.echecAcces(err),
+    });
+  }
 
   // ── Photo ──
   photoEnvoi  = signal(false);
@@ -184,6 +228,12 @@ export class ChauffeurDetailComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    // Accès créé depuis le formulaire : identifiants à remettre (une seule fois)
+    const etat = history.state ?? {};
+    if (Array.isArray(etat.fichesAcces) && etat.fichesAcces.length) {
+      this.fichesAcces.set(etat.fichesAcces);
+      history.replaceState({ ...etat, fichesAcces: undefined }, '');
+    }
     this.parametrageApi.getTypesDocumentChauffeur().subscribe({
       next: l => this.typesDocument.set(l.map(t => ({ value: t.code, label: t.libelle, actif: t.actif }))),
       error: () => {},

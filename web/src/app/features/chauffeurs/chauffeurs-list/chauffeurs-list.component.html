@@ -30,6 +30,10 @@
       <button class="btn btn-outline btn-sm" (click)="ouvrirImport()">
         <i class="fas fa-file-import"></i> Importer
       </button>
+      <button class="btn btn-outline btn-sm" (click)="ouvrirLot()"
+              title="Créer l'accès à l'application mobile des chauffeurs en poste qui n'en ont pas">
+        <i class="fas fa-mobile-alt"></i> Créer les accès manquants
+      </button>
       <button class="btn btn-green" (click)="goToNew()">
         <i class="fas fa-plus"></i> Nouveau chauffeur
       </button>
@@ -129,9 +133,17 @@
           }
         </select>
       </div>
+      <div class="filter-group">
+        <label class="filter-label" for="ch-acces"><i class="fas fa-mobile-alt"></i> Accès mobile</label>
+        <select id="ch-acces" class="form-control" (change)="onAccesFilter($any($event.target).value)">
+          @for (o of accesOptions; track o.value) {
+            <option [value]="o.value" [selected]="store.filters().acces === o.value">{{ o.label }}</option>
+          }
+        </select>
+      </div>
     </div>
     <div class="filtres-pied">
-      @if (store.filters().search || store.filters().agence || store.filters().statut !== 'en_poste') {
+      @if (store.filters().search || store.filters().agence || store.filters().statut !== 'en_poste' || store.filters().acces) {
         <button class="btn btn-outline btn-sm" (click)="resetFilters()"><i class="fas fa-times"></i> Réinitialiser les filtres</button>
       }
       <span class="fp-sep"></span>
@@ -225,6 +237,9 @@
               }
             </div>
             <div class="cc-footer">
+              <span class="cc-acces" [class]="'cc-acces ' + accesClasse(c)" [title]="accesTitre(c)">
+                <i class="fas fa-mobile-alt"></i> {{ accesLibelle(c) }}
+              </span>
               <button class="btn btn-icon" title="Modifier"
                       (click)="goToEdit($event, c.id)">
                 <i class="fas fa-edit"></i>
@@ -257,13 +272,14 @@
               <th>Expiration permis</th>
               <th>Véhicule</th>
               <th>Statut</th>
+              <th>Accès mobile</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody [style.--debut-numero]="(store.pagination().page - 1) * store.pagination().pageSize">
             @if (store.chauffeurs().length === 0) {
               <tr>
-                <td colspan="9" class="td-empty">
+                <td colspan="10" class="td-empty">
                   <i class="fas fa-id-badge"></i> Aucun chauffeur trouvé
                 </td>
               </tr>
@@ -305,6 +321,11 @@
                 <td>
                   <span class="badge" [class]="statutBadgeClass(c.statut)">
                     {{ c.statut_display }}
+                  </span>
+                </td>
+                <td>
+                  <span [class]="'cc-acces ' + accesClasse(c)" [title]="accesTitre(c)">
+                    <i class="fas fa-mobile-alt"></i> {{ accesLibelle(c) }}
                   </span>
                 </td>
                 <td>
@@ -416,4 +437,36 @@
       </div>
     </div>
   </div>
+}
+
+<!-- Création des accès manquants -->
+@if (lotOuvert()) {
+  <div class="modal-backdrop" (click)="$event.target === $event.currentTarget && !lotEnCours() && lotOuvert.set(false)">
+    <div class="modal-container" role="dialog" aria-modal="true" aria-label="Créer les accès manquants">
+      <div class="modal-header">
+        <div class="modal-title"><i class="fas fa-mobile-alt"></i> Créer les accès manquants</div>
+        <button class="modal-close" type="button" (click)="lotOuvert.set(false)" [disabled]="lotEnCours()" aria-label="Fermer">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+      <p class="lot-texte">
+        Un accès à l'application mobile sera créé pour chaque chauffeur <strong>en poste</strong> qui n'en a pas
+        encore{{ lotPortee() }}. Les chauffeurs suspendus ou partis sont exclus.
+      </p>
+      <p class="lot-texte">
+        Identifiant : le matricule. Un mot de passe provisoire est généré pour chacun ; ils s'afficheront
+        <strong>une seule fois</strong>, prêts à imprimer (une fiche à découper par chauffeur).
+      </p>
+      @if (lotErreur()) { <div class="lot-erreur"><i class="fas fa-exclamation-circle"></i> {{ lotErreur() }}</div> }
+      <div class="lot-actions">
+        <button class="btn btn-outline" type="button" (click)="lotOuvert.set(false)" [disabled]="lotEnCours()">Annuler</button>
+        <button class="btn btn-green" type="button" (click)="creerLot()" [disabled]="lotEnCours()">
+          @if (lotEnCours()) { <i class="fas fa-circle-notch fa-spin"></i> Création… } @else { <i class="fas fa-check"></i> Créer les accès }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+@if (lotResultat(); as r) {
+  <ubi-fiches-acces [fiches]="r.fiches" [erreurs]="r.erreurs" titre="Accès créés" (fermer)="lotResultat.set(null)" />
 }

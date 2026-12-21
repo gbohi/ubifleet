@@ -21,6 +21,8 @@ interface ChauffeursState {
     search:  string;
     agence:  string;
     statut:  string;
+    /** Accès à l'application mobile : '' | avec | sans | inactif */
+    acces:   string;
   };
 }
 
@@ -30,7 +32,7 @@ const initialState: ChauffeursState = {
   loadingState:   'idle',
   error:          null,
   pagination:     initialPagination,
-  filters: { search: '', agence: '', statut: 'en_poste' },
+  filters: { search: '', agence: '', statut: 'en_poste', acces: '' },
 };
 
 export const ChauffeursStore = signalStore(
@@ -68,6 +70,7 @@ export const ChauffeursStore = signalStore(
           // « en_poste » (défaut) : tous sauf les départs
           if (f.statut === 'en_poste') params['en_poste'] = 1;
           else if (f.statut) params['statut'] = f.statut;
+          if (f.acces) params['acces'] = f.acces;
 
           return api.getAll(params).pipe(
             tapResponse({

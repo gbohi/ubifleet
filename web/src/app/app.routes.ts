@@ -1,6 +1,6 @@
 // UbiFleet — App Routes
 import { Routes } from '@angular/router';
-import { authGuard, publicGuard } from './core/guards/auth.guard';
+import { authGuard, premiereConnexionGuard, publicGuard } from './core/guards/auth.guard';
 import { accesGuard } from './core/guards/acces.guard';
 
 export const routes: Routes = [
@@ -10,6 +10,15 @@ export const routes: Routes = [
     canActivate: [publicGuard],
     loadChildren: () =>
       import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES)
+  },
+
+  // Mot de passe provisoire à remplacer (accès créé depuis la fiche chauffeur)
+  {
+    path: 'premiere-connexion',
+    canActivate: [premiereConnexionGuard],
+    loadComponent: () =>
+      import('./features/auth/premiere-connexion/premiere-connexion.component').then(m => m.PremiereConnexionComponent),
+    title: 'Choisissez votre mot de passe — UbiFleet'
   },
 
   // App (protégé)

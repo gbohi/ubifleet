@@ -1,11 +1,13 @@
 // UbiFleet — JWT HTTP Interceptor
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { catchError, switchMap, throwError } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth  = inject(AuthService);
+  const router = inject(Router);
   const token = auth.getAccessToken();
 
   const authReq = token
@@ -27,6 +29,11 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
             return throwError(() => refreshErr);
           })
         );
+      }
+      // Mot de passe provisoire pas encore changé : écran dédié
+      if (err.status === 403 && err.error?.code === 'mot_de_passe_provisoire') {
+        auth.marquerMotDePasseProvisoire(true);
+        router.navigate(['/premiere-connexion']);
       }
       return throwError(() => err);
     })

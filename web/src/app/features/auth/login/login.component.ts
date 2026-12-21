@@ -24,7 +24,8 @@ export class LoginComponent {
   currentYear  = new Date().getFullYear();
 
   form = this.fb.group({
-    email:    ['', [Validators.required, Validators.email]],
+    // E-mail ou matricule (comptes des chauffeurs)
+    email:    ['', Validators.required],
     password: ['', [Validators.required, Validators.minLength(6)]]
   });
 
@@ -41,11 +42,11 @@ export class LoginComponent {
     this.errorMsg.set('');
 
     this.auth.login(this.form.value as any).subscribe({
-      next: () => this.router.navigate(['/dashboard']),
+      next: () => this.router.navigate([this.auth.doitChangerMotDePasse() ? '/premiere-connexion' : '/dashboard']),
       error: (err) => {
         this.loading.set(false);
         if (err.status === 401) {
-          this.errorMsg.set('Email ou mot de passe incorrect.');
+          this.errorMsg.set('Identifiant ou mot de passe incorrect.');
         } else if (err.status === 429) {
           const attente = Number(err.headers?.get?.('Retry-After')) || 60;
           this.errorMsg.set(`Trop de tentatives de connexion. Réessayez dans ${attente} secondes.`);

@@ -91,27 +91,25 @@
 
         <!-- Email -->
         <div class="form-group">
-          <label class="form-label" for="email">Adresse email</label>
+          <label class="form-label" for="email">Email ou matricule</label>
           <div class="input-wrapper">
-            <i class="fas fa-envelope input-icon"></i>
+            <i class="fas fa-user input-icon"></i>
             <input
               id="email"
-              type="email"
+              type="text"
               formControlName="email"
               class="form-control"
               [class.is-invalid]="email.invalid && email.touched"
               placeholder="vous@ubipharm.ci"
-              autocomplete="email"
+              autocomplete="username"
+              autocapitalize="none"
+              spellcheck="false"
             />
           </div>
           @if (email.invalid && email.touched) {
             <div class="form-error">
               <i class="fas fa-times-circle"></i>
-              @if (email.errors?.['required']) {
-                <span>L'email est requis.</span>
-              } @else if (email.errors?.['email']) {
-                <span>Format d'email invalide.</span>
-              }
+              <span>L'email ou le matricule est requis.</span>
             </div>
           }
         </div>

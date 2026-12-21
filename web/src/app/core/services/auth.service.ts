@@ -75,6 +75,22 @@ export class AuthService {
     });
   }
 
+  /** Le compte a encore son mot de passe provisoire (accès créé depuis la fiche chauffeur). */
+  doitChangerMotDePasse(): boolean { return !!this.currentUser()?.doit_changer_mdp; }
+
+  /** Signalé par l'API (403 « mot_de_passe_provisoire ») ou après le changement. */
+  marquerMotDePasseProvisoire(provisoire: boolean): void {
+    const u = this.currentUser();
+    if (!u || !!u.doit_changer_mdp === provisoire) return;
+    const maj = { ...u, doit_changer_mdp: provisoire };
+    localStorage.setItem(this.USER_KEY, JSON.stringify(maj));
+    this.currentUser.set(maj);
+  }
+  motDePasseChoisi(): void {
+    this.marquerMotDePasseProvisoire(false);
+    this.chargerAcces();
+  }
+
   logout(): void {
     const refresh = localStorage.getItem(this.REFRESH_KEY);
     if (refresh) {

@@ -10,7 +10,17 @@ Application Flutter des chauffeurs : relevés km, prises de carburant, sinistres
 
 L'application appelle l'API `/api/v1/mobile/` : le serveur ne renvoie que les saisies de l'utilisateur connecté, impose son nom de chauffeur et le prix du litre en vigueur. Le véhicule se choisit par son immatriculation, avec recherche à la frappe.
 
-Connexion : e-mail ou matricule. Un compte est relié à sa fiche chauffeur quand on saisit le matricule du chauffeur sur le compte (Administration › Utilisateurs).
+Connexion : e-mail ou matricule.
+
+### Accès des chauffeurs
+
+L'accès se donne depuis le web, sur la fiche du chauffeur (case « Donner accès à l'application mobile » ou bloc « Application mobile » de la fiche), ou pour tous d'un coup avec « Créer les accès manquants » dans la liste des chauffeurs.
+
+- Identifiant : le matricule. Le compte reçoit le rôle Chauffeur et l'agence de la fiche.
+- Un mot de passe provisoire s'affiche une seule fois, avec une fiche imprimable à remettre au chauffeur.
+- À la première connexion, l'application demande de choisir son propre mot de passe. Le serveur refuse tout le reste tant que ce n'est pas fait (403, code `mot_de_passe_provisoire`).
+- La fiche reste la référence : un changement de nom, de téléphone ou d'agence est recopié sur le compte. Un chauffeur suspendu ou parti perd son accès ; il le retrouve quand il revient en poste.
+- Un compte créé à la main dans Administration › Utilisateurs avec le matricule du chauffeur reste relié automatiquement à sa fiche.
 
 ## Prérequis
 

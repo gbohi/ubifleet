@@ -29,6 +29,8 @@ export interface User {
   avatar: string | null;
   is_active: boolean;
   date_joined: string;
+  /** Mot de passe provisoire : à remplacer avant tout */
+  doit_changer_mdp?: boolean;
 }
 
 
@@ -323,6 +325,25 @@ export interface Chauffeur {
   numero_chauffeur_total?: string;
   nb_documents?: number;
   documents_expires?: number;
+  /** Accès à l'application mobile (null : aucun compte) */
+  acces_mobile?: AccesMobile | null;
+}
+
+export interface AccesMobile {
+  identifiant: string;
+  actif: boolean;
+  doit_changer_mdp: boolean;
+  derniere_connexion: string | null;
+}
+
+/** À remettre au chauffeur : le mot de passe provisoire n'est affiché qu'une fois. */
+export interface FicheAcces {
+  chauffeur: string;
+  matricule: string;
+  nom_complet: string;
+  agence_nom: string;
+  identifiant: string;
+  mot_de_passe: string;
 }
 
 /** Document d'un chauffeur (PDF, image, bureautique ; 10 Mo au plus). */

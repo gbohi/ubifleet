@@ -42,6 +42,11 @@ class ChauffeurViewSet(viewsets.ModelViewSet):
         'stats': 'operateur',
         'photo': 'gestionnaire',
         'import_excel': 'gestionnaire',
+        # Accès à l'application mobile
+        'acces': 'gestionnaire',
+        'acces_reinitialiser': 'gestionnaire',
+        'acces_activer': 'gestionnaire',
+        'acces_lot': 'gestionnaire',
     }
 
     def get_permissions(self):
@@ -57,6 +62,14 @@ class ChauffeurViewSet(viewsets.ModelViewSet):
         # ?en_poste=1 : sans les chauffeurs partis (statut « Départ »)
         if self.action == 'list' and self.request.query_params.get('en_poste'):
             qs = qs.exclude(statut=Chauffeur.Statut.DEPART)
+        # ?acces=avec|sans|inactif : accès à l'application mobile
+        acces = self.request.query_params.get('acces') if self.action == 'list' else None
+        if acces == 'avec':
+            qs = qs.filter(user__isnull=False, user__is_active=True)
+        elif acces == 'inactif':
+            qs = qs.filter(user__isnull=False, user__is_active=False)
+        elif acces == 'sans':
+            qs = qs.filter(user__isnull=True)
         return filtrer_par_agence(qs, self.request.user)
 
     def destroy(self, request, *args, **kwargs):
@@ -236,6 +249,105 @@ class ChauffeurViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         controler_agence(self.request.user, serializer.validated_data)
         serializer.save()
+
+    # ── Accès à l'application mobile ─────────────────────────────────
+    def _fiche_acces(self, chauffeur, mdp):
+        """Ce qu'on remet au chauffeur (le mot de passe n'est montré qu'ici)."""
+        return {
+            'chauffeur': str(chauffeur.id), 'matricule': chauffeur.matricule,
+            'nom_complet': chauffeur.nom_complet,
+            'agence_nom': chauffeur.agence.nom if chauffeur.agence_id else '',
+            'identifiant': chauffeur.matricule, 'mot_de_passe': mdp,
+        }
+
+    def _controler_role(self, request):
+        from apps.accounts.permissions import can_assign_role
+        from . import acces
+        role = acces.role_chauffeur()
+        if not can_assign_role(request.user, role):
+            raise acces.AccesImpossible("Votre rôle ne permet pas de créer des comptes chauffeur.")
+
+    def _acces(self, fonction):
+        from .acces import AccesImpossible
+        try:
+            return fonction()
+        except AccesImpossible as e:
+            return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=['post'])
+    def acces(self, request, pk=None):
+        """Crée l'accès : renvoie l'identifiant et le mot de passe provisoire."""
+        from . import acces
+        chauffeur = self.get_object()
+
+        def faire():
+            self._controler_role(request)
+            mdp = acces.creer(chauffeur)
+            return Response({**self._fiche_acces(chauffeur, mdp), 'acces_mobile': acces.etat(chauffeur)},
+                            status=status.HTTP_201_CREATED)
+        return self._acces(faire)
+
+    @action(detail=True, methods=['post'], url_path='acces/reinitialiser')
+    def acces_reinitialiser(self, request, pk=None):
+        from . import acces
+        chauffeur = self.get_object()
+
+        def faire():
+            mdp = acces.reinitialiser(chauffeur)
+            return Response({**self._fiche_acces(chauffeur, mdp), 'acces_mobile': acces.etat(chauffeur)})
+        return self._acces(faire)
+
+    @action(detail=True, methods=['post'], url_path='acces/activer')
+    def acces_activer(self, request, pk=None):
+        """Corps : {"actif": true|false}."""
+        from . import acces
+        chauffeur = self.get_object()
+        actif = request.data.get('actif')
+        if not isinstance(actif, bool):
+            return Response({'detail': '« actif » doit valoir true ou false.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        def faire():
+            acces.activer(chauffeur, actif)
+            chauffeur.user.refresh_from_db()
+            return Response({'acces_mobile': acces.etat(chauffeur),
+                             'detail': 'Accès réactivé.' if actif else 'Accès désactivé.'})
+        return self._acces(faire)
+
+    @action(detail=False, methods=['post'])
+    def acces_lot(self, request):
+        """Crée les accès manquants des chauffeurs en poste (de l'agence de
+        l'utilisateur). Corps facultatif : {"ids": [...]} pour se limiter à
+        ces chauffeurs. Renvoie la feuille à remettre (identifiants et mots de
+        passe provisoires, montrés une seule fois)."""
+        from . import acces
+        # Mêmes filtres que la liste (agence, recherche…)
+        qs = self.filter_queryset(self.get_queryset()).filter(user__isnull=True)\
+            .exclude(statut__in=acces.STATUTS_SANS_ACCES)
+        ids = request.data.get('ids')
+        if ids is not None:
+            if not isinstance(ids, list):
+                return Response({'detail': '« ids » doit être une liste.'}, status=status.HTTP_400_BAD_REQUEST)
+            qs = qs.filter(pk__in=ids)
+        qs = qs.order_by('agence__nom', 'nom', 'prenom')
+        total = qs.count()
+        if total > acces.MAX_LOT:
+            return Response({'detail': f"{total} chauffeurs sans accès : faites-le par agence "
+                                       f"({acces.MAX_LOT} au plus à la fois)."},
+                            status=status.HTTP_400_BAD_REQUEST)
+        try:
+            self._controler_role(request)
+        except acces.AccesImpossible as e:
+            return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+        fiches, erreurs = [], []
+        for chauffeur in qs:
+            try:
+                fiches.append(self._fiche_acces(chauffeur, acces.creer(chauffeur)))
+            except acces.AccesImpossible as e:
+                erreurs.append(f'{chauffeur.matricule} : {e}')
+        return Response({
+            'fiches': fiches, 'erreurs': erreurs,
+            'detail': f'{len(fiches)} accès créé(s).' if fiches else 'Aucun chauffeur sans accès.',
+        })
 
     @action(detail=False, methods=['get'])
     def permis_expirant(self, request):

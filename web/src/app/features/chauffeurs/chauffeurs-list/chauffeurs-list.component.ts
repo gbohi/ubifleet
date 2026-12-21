@@ -7,13 +7,14 @@ import { Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { ChauffeursStore } from '../../../store/chauffeurs/chauffeurs.store';
 import { AgenceApiService, ChauffeurApiService } from '../../../core/services/api.service';
-import { Agence, Chauffeur } from '../../../core/models';
+import { Agence, Chauffeur, FicheAcces } from '../../../core/models';
+import { FichesAccesComponent } from '../../../shared/fiches-acces/fiches-acces.component';
 import { exporterCsv } from '../../carburant/analyses/filtres-analyse.component';
 
 @Component({
   selector: 'ubi-chauffeurs-list',
   standalone: true,
-  imports: [RouterLink, DatePipe],
+  imports: [RouterLink, DatePipe, FichesAccesComponent],
   templateUrl: './chauffeurs-list.component.html',
   styleUrls: ['./chauffeurs-list.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -132,6 +133,68 @@ export class ChauffeursListComponent implements OnInit {
     });
   }
 
+  // ── Accès à l'application mobile ──
+  readonly accesOptions = [
+    { value: '', label: 'Tous' },
+    { value: 'avec', label: 'Avec accès' },
+    { value: 'sans', label: 'Sans accès' },
+    { value: 'inactif', label: 'Accès désactivé' },
+  ];
+  onAccesFilter(valeur: string): void {
+    this.store.setFilter('acces', valeur);
+    this.recharger();
+  }
+  accesClasse(c: Chauffeur): string {
+    const a = c.acces_mobile;
+    if (!a) return 'acces-aucun';
+    if (!a.actif) return 'acces-inactif';
+    return a.doit_changer_mdp ? 'acces-provisoire' : 'acces-actif';
+  }
+  accesLibelle(c: Chauffeur): string {
+    const a = c.acces_mobile;
+    if (!a) return 'Sans accès';
+    if (!a.actif) return 'Désactivé';
+    return a.doit_changer_mdp ? 'Jamais connecté' : 'Accès actif';
+  }
+  accesTitre(c: Chauffeur): string {
+    const a = c.acces_mobile;
+    if (!a) return "Pas d'accès à l'application mobile";
+    if (!a.actif) return 'Accès désactivé';
+    return a.doit_changer_mdp ? 'Mot de passe provisoire pas encore changé' : 'Le chauffeur se connecte avec son matricule';
+  }
+
+  lotOuvert   = signal(false);
+  lotEnCours  = signal(false);
+  lotErreur   = signal('');
+  lotResultat = signal<{ fiches: FicheAcces[]; erreurs: string[] } | null>(null);
+  ouvrirLot(): void { this.lotErreur.set(''); this.lotOuvert.set(true); }
+  /** Rappelle les filtres appliqués (agence, recherche) au lot. */
+  lotPortee(): string {
+    const f = this.store.filters();
+    const parts: string[] = [];
+    const agence = this.agences().find(a => a.id === f.agence);
+    if (agence) parts.push(`de l'agence ${agence.nom}`);
+    if (f.search) parts.push(`correspondant à « ${f.search} »`);
+    return parts.length ? ' ' + parts.join(' et ') : '';
+  }
+  creerLot(): void {
+    const f = this.store.filters();
+    const filtres: Record<string, any> = {};
+    if (f.search) filtres['search'] = f.search;
+    if (f.agence) filtres['agence'] = f.agence;
+    this.lotEnCours.set(true); this.lotErreur.set('');
+    this.chauffeurApi.creerAccesLot(filtres).subscribe({
+      next: r => {
+        this.lotEnCours.set(false);
+        if (!r.fiches.length && !r.erreurs.length) { this.lotErreur.set('Tous ces chauffeurs ont déjà un accès.'); return; }
+        this.lotOuvert.set(false);
+        this.lotResultat.set({ fiches: r.fiches, erreurs: r.erreurs });
+        this.store.loadChauffeurs();
+      },
+      error: err => { this.lotEnCours.set(false); this.lotErreur.set(err?.error?.detail ?? 'Création impossible.'); },
+    });
+  }
+
   onSearch(event: Event): void {
     this.store.setFilter('search', (event.target as HTMLInputElement).value);
     this.recharger();
@@ -151,6 +214,7 @@ export class ChauffeursListComponent implements OnInit {
     this.store.setFilter('search', '');
     this.store.setFilter('agence', '');
     this.store.setFilter('statut', 'en_poste');
+    this.store.setFilter('acces', '');
     this.recharger();
   }
 

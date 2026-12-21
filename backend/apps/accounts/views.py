@@ -80,6 +80,7 @@ class ChangePasswordView(generics.UpdateAPIView):
         serializer.is_valid(raise_exception=True)
         user = self.get_object()
         user.set_password(serializer.validated_data['new_password'])
+        user.doit_changer_mdp = False
         user.save()
         return Response({'detail': 'Mot de passe modifié avec succès.'})
 
