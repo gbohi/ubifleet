@@ -10,9 +10,11 @@
 	<string>Votre galerie sert à joindre une photo ou un document déjà enregistré.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
-		<!-- TEMPORAIRE : serveur interne en HTTP (10.30.2.118). À retirer
-		     dès que l'API est servie en HTTPS. -->
-		<key>NSAllowsLocalNetworking</key>
+		<!-- TEMPORAIRE : serveur en HTTP sur une adresse IP (13.49.85.244).
+		     iOS n'accepte pas d'exception limitée à une adresse IP : le HTTP est
+		     donc autorisé partout. À retirer dès que l'API est servie en HTTPS
+		     (sur un nom de domaine). -->
+		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

@@ -8,7 +8,7 @@ class AppConfig {
   /// URL du serveur (sans slash final)
   static const serverUrl = String.fromEnvironment(
     'SERVEUR_URL',
-    defaultValue: 'http://10.30.2.118',
+    defaultValue: 'http://13.49.85.244',
   );
 
   /// Base des appels à l'API Django REST

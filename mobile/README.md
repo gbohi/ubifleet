@@ -32,10 +32,10 @@ L'accès se donne depuis le web, sur la fiche du chauffeur (case « Donner accè
 ```bash
 cd mobile
 flutter pub get
-flutter run --dart-define=SERVEUR_URL=http://10.30.2.118
+flutter run --dart-define=SERVEUR_URL=http://13.49.85.244
 ```
 
-`SERVEUR_URL` vaut `http://10.30.2.118` par défaut. L'API est appelée sur `$SERVEUR_URL/api/v1`.
+`SERVEUR_URL` vaut `http://13.49.85.244` par défaut. L'API est appelée sur `$SERVEUR_URL/api/v1`.
 
 ## Tests
 
@@ -69,7 +69,7 @@ Sans ce fichier, la version release est signée avec la clé de debug.
 
 ## À faire avant la mise en production
 
-- **HTTPS** : le HTTP en clair est autorisé temporairement pour 10.30.2.118 (`android/app/src/main/res/xml/network_security_config.xml` et `NSAllowsLocalNetworking` dans `ios/Runner/Info.plist`). À retirer dès que le serveur est en HTTPS.
+- **HTTPS** : le HTTP en clair est autorisé temporairement : pour 13.49.85.244 seulement sur Android (`android/app/src/main/res/xml/network_security_config.xml`), partout sur iOS (`NSAllowsArbitraryLoads` dans `ios/Runner/Info.plist`, iOS n'acceptant pas d'exception sur une adresse IP). À retirer dès que le serveur est en HTTPS. Côté serveur, `ALLOWED_HOSTS` doit contenir 13.49.85.244.
 - **Jeton de notification** : l'appli envoie le jeton à `/appareils/`, qui n'existe pas encore côté backend (l'échec est ignoré).
 
 ## Mode hors ligne

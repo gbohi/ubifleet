@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Android 9+ bloque le HTTP non chiffré par défaut.
-  Exception TEMPORAIRE limitée au serveur interne (10.30.2.118), le temps
+  Exception TEMPORAIRE limitée au serveur UbiFleet (13.49.85.244), le temps
   d'installer HTTPS sur l'API. Une fois l'API en HTTPS :
     1. passer SERVEUR_URL en https:// (lib/core/config.dart)
     2. supprimer le bloc domain-config ci-dessous
@@ -9,6 +9,6 @@
 <network-security-config>
     <base-config cleartextTrafficPermitted="false" />
     <domain-config cleartextTrafficPermitted="true">
-        <domain includeSubdomains="false">10.30.2.118</domain>
+        <domain includeSubdomains="false">13.49.85.244</domain>
     </domain-config>
 </network-security-config>
