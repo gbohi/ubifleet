@@ -10,6 +10,7 @@ import '../../core/services/mobile_service.dart';
 import '../../shared/models/mobile.dart';
 import '../../shared/providers/donnees_provider.dart';
 import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/detail_saisie.dart';
 import '../../shared/widgets/formulaire.dart';
 import '../../shared/widgets/liste_saisies.dart';
 
@@ -28,6 +29,7 @@ class CarburantScreen extends StatelessWidget {
         libelleNouveau: 'Nouvelle prise',
         couleur: AppColors.vert,
         nouveau: (ctx) => ouvrirSaisie(ctx, const PriseSaisieScreen()),
+        detail: _detail,
         element: (_, e) {
           final quand = lireDateHeure(e['date_plein'], e['heure_plein']);
           final details = [
@@ -52,6 +54,55 @@ class CarburantScreen extends StatelessWidget {
           );
         },
       );
+}
+
+List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
+  final quand = lireDateHeure(e['date_plein'], e['heure_plein']);
+  final statut = '${e['statut_validation'] ?? ''}';
+  final tournee = [e['tournee_code'], e['tournee_libelle']].map(texteOuRien).whereType<String>().join(' · ');
+  final conso = lireNombre(e['consommation_calculee']);
+  final prix = lireNombre(e['prix_litre']);
+  return [
+    EnteteDetail(
+      icone: Icons.local_gas_station_rounded,
+      couleur: AppColors.vert,
+      fond: AppColors.vertClair,
+      titre: '${e['vehicule_immat'] ?? ''}',
+      sousTitre: texteOuRien(e['vehicule_designation']),
+      valeur: litres(lireNombre(e['volume_litres'])),
+      etiquettes: [
+        if (statut.isNotEmpty) Etiquette.ton('${e['statut_display'] ?? statut}', _tonsStatut[statut] ?? 'gris'),
+        if (e['saisie_hors_delai'] == true) Etiquette.ton('Saisi hors délai', 'orange'),
+      ],
+    ),
+    BlocDetail(titre: 'Prise', lignes: [
+      ('Date et heure', quand == null ? null : '${dateCourte(quand)} à ${heure(quand)}'),
+      ('Mouvement', e['type_display']),
+      ('Tournée', tournee),
+      ('N° de tournée', e['tournee_effectuee_numero']),
+      ('Station', e['station_nom']),
+      ('Compteur', km(lireNombre(e['kilometrage_releve']))),
+      ('Compteur au départ', km(lireNombre(e['kilometrage_depart']))),
+      ('Consommation', conso == null ? null : '${nombre(conso)} L/100 km'),
+    ]),
+    BlocDetail(titre: 'Paiement', lignes: [
+      ('Volume', litres(lireNombre(e['volume_litres']))),
+      ('Prix du litre', prix == null ? null : '${fcfa(prix)}/L'),
+      ('Montant', fcfa(lireNombre(e['montant_fcfa']))),
+      ('Mode de paiement', e['mode_paiement_display']),
+      ('N° du bon', e['bon_carburant']),
+    ]),
+    BlocDetail(titre: 'Vérification', lignes: [
+      ('Statut', e['statut_display']),
+      ('Motif', e['motif_anomalie']),
+      ('Vérifiée le', jourHeure(lireDate(e['date_validation']))),
+      ('Remarques', e['notes']),
+    ]),
+    PhotosDetail(photos: [
+      PhotoDetail.depuis(e['photo_bon'], 'Ticket / bon'),
+      PhotoDetail.depuis(e['photo_tableau_bord'], 'Tableau de bord'),
+    ]),
+  ];
 }
 
 class PriseSaisieScreen extends StatefulWidget {

@@ -197,6 +197,11 @@ class ApiMobileTests(UtilisateursMixin, APITestCase):
         i = Intervention.objects.get(pk=r.data['id'])
         self.assertEqual((i.priorite, i.statut, i.signale_par, i.type_intervention.nom, i.documents.count()),
                          ('critique', 'planifie', self.c, 'Signalement chauffeur', 1))
+        # Détail : photos jointes renvoyées pour l'écran de détail du mobile
+        d = self.client.get(URL + f'signalements/{i.id}/')
+        self.assertEqual(d.status_code, 200)
+        self.assertEqual(len(d.data['photos']), 1)
+        self.assertTrue(d.data['photos'][0]['url'].startswith('http'))
         r = self.client.post(URL + 'signalements/', {'vehicule': str(self.v.id)})
         self.assertEqual(r.status_code, 400)
         self.assertEqual(self.client.get(URL + 'signalements/').data['count'], 1)
@@ -235,6 +240,10 @@ class ApiMobileTests(UtilisateursMixin, APITestCase):
         self.assertEqual((f.chauffeur, f.statut_global, f.photos.count(), f.points.count()),
                          (self.c, 'non_conforme', 1, 2))
         self.assertIsNotNone(f.validee_le)
+        # Détail : points et photos
+        d = self.client.get(URL + f'controles/{f.id}/')
+        self.assertEqual(d.status_code, 200)
+        self.assertEqual((len(d.data['points']), len(d.data['photos'])), (2, 1))
         self.assertTrue(Alerte.objects.filter(vehicule=self.v, priorite='critique').exists())
         # Point obligatoire manquant : refus, rien n'est créé
         donnees['points'] = json.dumps([{'element': stop.id, 'statut': 'conforme'}])

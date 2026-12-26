@@ -355,12 +355,22 @@ class MesSinistresViewSet(MesSaisiesMixin, SinistreViewSet):
 # ── Signalement d'un problème (intervention d'entretien) ─────────────────
 
 class SignalementSerializer(InterventionSerializer):
+    # Photos jointes au signalement (affichées dans le détail sur le mobile)
+    photos = serializers.SerializerMethodField()
+
     class Meta(InterventionSerializer.Meta):
+        fields = InterventionSerializer.Meta.fields + ['photos']
         read_only_fields = InterventionSerializer.Meta.read_only_fields + [
             'type_intervention', 'date_planifiee', 'statut', 'priorite', 'prestataire',
             'date_debut', 'date_fin', 'prochain_km', 'cout_estime', 'cout_reel',
             'rapport_intervention', 'facture', 'bon_travail', 'kilometrage_intervention',
         ]
+
+    def get_photos(self, obj):
+        request = self.context.get('request')
+        return [{'id': str(d.id), 'nom': d.nom,
+                 'url': request.build_absolute_uri(d.fichier.url) if request else d.fichier.url}
+                for d in obj.documents.all() if d.fichier]
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

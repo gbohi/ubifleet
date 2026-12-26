@@ -7,6 +7,7 @@ import '../../core/services/mobile_service.dart';
 import '../../shared/models/mobile.dart';
 import '../../shared/providers/donnees_provider.dart';
 import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/detail_saisie.dart';
 import '../../shared/widgets/formulaire.dart';
 import '../../shared/widgets/liste_saisies.dart';
 
@@ -22,6 +23,7 @@ class RelevesScreen extends StatelessWidget {
         messageVide: "Aucun relevé pour l'instant.\nNotez le compteur au départ et au retour.",
         libelleNouveau: 'Nouveau relevé',
         nouveau: (ctx) => ouvrirSaisie(ctx, const ReleveSaisieScreen()),
+        detail: _detail,
         element: (_, e) {
           final quand = lireDateHeure(e['date_releve'], e['heure_releve']);
           final tournee = e['tournee_code'] == null ? '' : ' · ${e['tournee_code']}';
@@ -35,6 +37,34 @@ class RelevesScreen extends StatelessWidget {
           );
         },
       );
+}
+
+List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
+  final quand = lireDateHeure(e['date_releve'], e['heure_releve']);
+  final tournee = [e['tournee_code'], e['tournee_libelle']].map(texteOuRien).whereType<String>().join(' · ');
+  return [
+    EnteteDetail(
+      icone: Icons.speed_rounded,
+      couleur: AppColors.marine,
+      fond: AppColors.marineClair,
+      titre: '${e['vehicule_immat'] ?? ''}',
+      sousTitre: texteOuRien(e['vehicule_designation']),
+      valeur: km(lireNombre(e['kilometrage'])),
+      etiquettes: [
+        if (texteOuRien(e['type_display']) != null) Etiquette.ton('${e['type_display']}', 'bleu'),
+        if (e['saisie_hors_delai'] == true) Etiquette.ton('Saisi hors délai', 'orange'),
+      ],
+    ),
+    BlocDetail(titre: 'Relevé', lignes: [
+      ('Date et heure', quand == null ? null : '${dateCourte(quand)} à ${heure(quand)}'),
+      ('Mouvement', e['type_display']),
+      ('Tournée', tournee),
+      ('Chauffeur', e['chauffeur_nom']),
+      ('Enregistré le', jourHeure(lireDate(e['created_at']))),
+      ('Remarques', e['notes']),
+    ]),
+    PhotosDetail(titre: 'Tableau de bord', photos: [PhotoDetail.depuis(e['photo_tableau_bord_url'] ?? e['photo_tableau_bord'])]),
+  ];
 }
 
 class ReleveSaisieScreen extends StatefulWidget {

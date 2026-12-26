@@ -8,6 +8,7 @@ import '../../core/services/position_service.dart';
 import '../../shared/models/mobile.dart';
 import '../../shared/providers/donnees_provider.dart';
 import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/detail_saisie.dart';
 import '../../shared/widgets/formulaire.dart';
 import '../../shared/widgets/liste_saisies.dart';
 
@@ -34,6 +35,7 @@ class SinistresScreen extends StatelessWidget {
         libelleNouveau: 'Déclarer',
         couleur: AppColors.rouge,
         nouveau: (ctx) => ouvrirSaisie(ctx, const SinistreSaisieScreen()),
+        detail: _detail,
         element: (_, e) {
           final quand = lireDateHeure(e['date_sinistre'], e['heure_sinistre']);
           final statut = '${e['statut'] ?? ''}';
@@ -48,6 +50,59 @@ class SinistresScreen extends StatelessWidget {
           );
         },
       );
+}
+
+const _responsabilites = {
+  'total': 'Responsabilité totale',
+  'partielle': 'Responsabilité partagée',
+  'tiers': 'Tiers responsable',
+  'force_majeure': 'Force majeure',
+};
+
+List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
+  final quand = lireDateHeure(e['date_sinistre'], e['heure_sinistre']);
+  final statut = '${e['statut'] ?? ''}';
+  final pieces = [for (final p in (e['pièces_jointes'] as List? ?? const [])) Map<String, dynamic>.from(p as Map)];
+  final images = pieces.where((p) => p['est_image'] == true);
+  final autres = pieces.where((p) => p['est_image'] != true).toList();
+  String? date(dynamic v) => v == null ? null : (DateTime.tryParse('$v') == null ? null : dateCourte(DateTime.parse('$v')));
+  return [
+    EnteteDetail(
+      icone: Icons.car_crash_rounded,
+      couleur: AppColors.rouge,
+      fond: AppColors.rougeClair,
+      titre: '${e['type_display'] ?? ''}',
+      sousTitre: '${e['vehicule_immat'] ?? ''} · Dossier ${e['numero_dossier'] ?? ''}',
+      etiquettes: [
+        Etiquette.ton('${e['statut_display'] ?? statut}', _tonsStatut[statut] ?? 'gris'),
+        if (e['blesses'] == true) Etiquette.ton('Blessés', 'rouge'),
+      ],
+    ),
+    BlocDetail(titre: 'Déclaration', lignes: [
+      ('Date et heure', quand == null ? null : '${dateCourte(quand)} à ${heure(quand)}'),
+      ('Lieu', e['lieu']),
+      ('Compteur', km(lireNombre(e['kilometrage_sinistre']))),
+      ('Blessés', e['blesses'] == true ? 'Oui' : 'Non'),
+      ('Que s\'est-il passé ?', e['description']),
+    ]),
+    BlocDetail(titre: 'Autre véhicule', lignes: [
+      ('Immatriculation', e['tiers_immatriculation']),
+      ('Conducteur', e['tiers_nom']),
+      ('Assureur', e['tiers_assureur']),
+    ]),
+    BlocDetail(titre: 'Suivi du dossier', lignes: [
+      ('Statut', e['statut_display']),
+      ('Responsabilité', _responsabilites[e['responsabilite']]),
+      ('N° du constat', e['numero_constat']),
+      ('Déclaré à l\'assureur le', date(e['date_declaration_assureur'])),
+      ('Expertise le', date(e['date_expertise'])),
+      ('Clôturé le', date(e['date_cloture'])),
+    ]),
+    PhotosDetail(photos: [for (final p in images) PhotoDetail.depuis(p['fichier'])]),
+    BlocDetail(titre: 'Documents', lignes: [
+      for (final p in autres) ('${p['type_document_display'] ?? 'Document'}', p['nom']),
+    ]),
+  ];
 }
 
 class SinistreSaisieScreen extends StatefulWidget {

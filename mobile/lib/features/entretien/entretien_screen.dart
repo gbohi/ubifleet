@@ -10,6 +10,7 @@ import '../../core/services/mobile_service.dart';
 import '../../shared/models/mobile.dart';
 import '../../shared/providers/donnees_provider.dart';
 import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/detail_saisie.dart';
 import '../../shared/widgets/formulaire.dart';
 import '../../shared/widgets/liste_saisies.dart';
 
@@ -35,6 +36,7 @@ class EntretienScreen extends StatelessWidget {
         libelleNouveau: 'Signaler',
         couleur: AppColors.orangeTexte,
         nouveau: (ctx) => ouvrirSaisie(ctx, const SignalementScreen()),
+        detail: _detail,
         element: (_, e) {
           final (texte, ton) = _statuts['${e['statut']}'] ?? ('${e['statut_display'] ?? ''}', 'gris');
           final description = '${e['description'] ?? ''}'.trim();
@@ -54,6 +56,41 @@ class EntretienScreen extends StatelessWidget {
           );
         },
       );
+}
+
+List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
+  final (texte, ton) = _statuts['${e['statut']}'] ?? ('${e['statut_display'] ?? ''}', 'gris');
+  String? date(dynamic v) => DateTime.tryParse('${v ?? ''}') == null ? null : dateCourte(DateTime.parse('$v'));
+  return [
+    EnteteDetail(
+      icone: Icons.build_rounded,
+      couleur: AppColors.orangeTexte,
+      fond: AppColors.orangeClair,
+      titre: '${e['zone_probleme_display'] ?? e['type_nom'] ?? ''}',
+      sousTitre: '${e['vehicule_immat'] ?? ''}',
+      etiquettes: [
+        Etiquette.ton(texte, ton),
+        if (e['etat_roulage'] == 'immobilise') Etiquette.ton('Immobilisé', 'rouge'),
+      ],
+    ),
+    BlocDetail(titre: 'Problème signalé', lignes: [
+      ('Constaté le', jourHeure(lireDate(e['constate_le']))),
+      ('Partie du véhicule', e['zone_probleme_display']),
+      ('Peut-il rouler ?', e['etat_roulage_display']),
+      ('Priorité', e['priorite_display']),
+      ('Description', e['description']),
+    ]),
+    BlocDetail(titre: 'Suivi', lignes: [
+      ('Où en est-on ?', texte),
+      ('Garage', e['prestataire_nom']),
+      ('Début des travaux', date(e['date_debut'])),
+      ('Fin des travaux', date(e['date_fin'])),
+      ('Travaux effectués', e['rapport_intervention']),
+    ]),
+    PhotosDetail(photos: [
+      for (final p in (e['photos'] as List? ?? const [])) PhotoDetail.depuis((p as Map)['url']),
+    ]),
+  ];
 }
 
 class SignalementScreen extends StatefulWidget {

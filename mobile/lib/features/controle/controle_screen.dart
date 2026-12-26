@@ -15,6 +15,7 @@ import '../../core/services/mobile_service.dart';
 import '../../shared/models/mobile.dart';
 import '../../shared/providers/donnees_provider.dart';
 import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/detail_saisie.dart';
 import '../../shared/widgets/formulaire.dart';
 import '../../shared/widgets/liste_saisies.dart';
 
@@ -34,6 +35,7 @@ class ControlesScreen extends StatelessWidget {
       messageVide: 'Aucun contrôle pour le moment.',
       libelleNouveau: 'Nouveau contrôle',
       nouveau: (ctx) => ouvrirSaisie(ctx, const ControleSaisieScreen()),
+      detail: _detail,
       element: (_, e) {
         final statut = '${e['statut_global'] ?? ''}';
         final anomalies = lireNombre(e['nb_non_conformes']) ?? 0;
@@ -55,6 +57,109 @@ class ControlesScreen extends StatelessWidget {
       },
     ),
   );
+}
+
+const _libellesCategorie = {
+  'moteur': 'Moteur',
+  'securite': 'Sécurité',
+  'carrosserie': 'Carrosserie',
+  'eclairage': 'Éclairage',
+  'pneumatiques': 'Pneumatiques',
+  'interieur': 'Intérieur',
+  'administratif': 'Administratif',
+  'autre': 'Autre',
+};
+const _tonsGravite = {'mineur': 'orange', 'majeur': 'rouge', 'bloquant': 'rouge'};
+
+List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
+  final statut = '${e['statut_global'] ?? ''}';
+  final anomalies = lireNombre(e['nb_non_conformes']) ?? 0;
+  final points = [for (final p in (e['points'] as List? ?? const [])) Map<String, dynamic>.from(p as Map)];
+  final nonConformes = points.where((p) => p['statut'] == 'non_conforme').toList();
+  // Autres points, par catégorie
+  final parCategorie = <String, List<Map<String, dynamic>>>{};
+  for (final p in points.where((p) => p['statut'] != 'non_conforme')) {
+    parCategorie.putIfAbsent('${p['element_categorie'] ?? 'autre'}', () => []).add(p);
+  }
+  return [
+    EnteteDetail(
+      icone: Icons.fact_check_rounded,
+      couleur: AppColors.marine,
+      fond: AppColors.marineClair,
+      titre: '${e['type_controle_display'] ?? 'Contrôle'}',
+      sousTitre: '${e['vehicule_immat'] ?? ''}',
+      etiquettes: [
+        Etiquette.ton('${e['statut_global_display'] ?? statut}', _tonsStatut[statut] ?? 'gris'),
+        if (anomalies > 0) Etiquette.ton('$anomalies anomalie${anomalies > 1 ? 's' : ''}', 'rouge'),
+      ],
+    ),
+    BlocDetail(titre: 'Contrôle', lignes: [
+      ('Date et heure', jourHeure(lireDate(e['date_heure']))),
+      ('Compteur', km(lireNombre(e['kilometrage']))),
+      ('Points vérifiés', lireNombre(e['nb_points'])),
+      ('Validé le', jourHeure(lireDate(e['validee_le']))),
+      ('Remarques', e['notes_generales']),
+    ]),
+    if (nonConformes.isNotEmpty)
+      BlocDetail(titre: 'Anomalies', enPlus: [
+        for (var i = 0; i < nonConformes.length; i++) ...[
+          if (i > 0) const Divider(height: 1, color: AppColors.bordure),
+          _PointDetail(nonConformes[i]),
+        ],
+      ]),
+    PhotosDetail(photos: [
+      for (final p in (e['photos'] as List? ?? const []))
+        PhotoDetail.depuis((p as Map)['image'], texteOuRien(p['type_photo_display'])),
+      for (final p in points) PhotoDetail.depuis(p['photo_point'], texteOuRien(p['element_nom'])),
+    ]),
+    for (final MapEntry(key: cat, value: liste) in parCategorie.entries)
+      BlocDetail(titre: _libellesCategorie[cat] ?? cat, enPlus: [
+        for (var i = 0; i < liste.length; i++) ...[
+          if (i > 0) const Divider(height: 1, color: AppColors.bordure),
+          _PointDetail(liste[i]),
+        ],
+      ]),
+  ];
+}
+
+/// Un point contrôlé : nom, résultat, gravité et remarque éventuelles.
+class _PointDetail extends StatelessWidget {
+  final Map<String, dynamic> p;
+  const _PointDetail(this.p);
+
+  @override
+  Widget build(BuildContext context) {
+    final statut = '${p['statut'] ?? ''}';
+    final (icone, couleur) = switch (statut) {
+      'conforme' => (Icons.check_circle_rounded, AppColors.vert),
+      'non_conforme' => (Icons.cancel_rounded, AppColors.rouge),
+      _ => (Icons.remove_circle_outline_rounded, AppColors.texteSecondaire),
+    };
+    final remarque = texteOuRien(p['remarque']);
+    final gravite = texteOuRien(p['gravite']);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icone, color: couleur, size: 20),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('${p['element_nom'] ?? ''}', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
+            if (remarque != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(remarque, style: const TextStyle(fontSize: 13.5, color: AppColors.texteSecondaire)),
+              ),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        if (gravite != null)
+          Etiquette.ton('${p['gravite_display'] ?? gravite}', _tonsGravite[gravite] ?? 'gris')
+        else
+          Text('${p['statut_display'] ?? ''}', style: TextStyle(fontSize: 13, color: couleur, fontWeight: FontWeight.w600)),
+      ]),
+    );
+  }
 }
 
 /// Réponse sur un point de contrôle

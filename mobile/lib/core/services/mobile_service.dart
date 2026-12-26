@@ -111,6 +111,10 @@ class MobileService {
     }
   }
 
+  /// Détail d'une saisie (copie gardée : relu sans réseau si déjà ouvert).
+  Future<Map<String, dynamic>> detail(Saisie saisie, String id) async => Map<String, dynamic>.from(
+      await _lire('detail_${saisie.name}_$id', () => apiClient.get('$_base/${saisie.chemin}/$id/')) as Map);
+
   /// Sans réseau : seule la première page gardée est disponible.
   Future<Page> liste(Saisie saisie, {int page = 1}) async {
     if (page > 1) return Page.fromJson((await apiClient.get('$_base/${saisie.chemin}/', params: {'page': page})).data);

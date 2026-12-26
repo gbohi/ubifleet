@@ -11,6 +11,7 @@ import '../../features/envois/envois_screen.dart';
 import '../providers/donnees_provider.dart';
 import '../providers/envois_provider.dart';
 import '../theme/app_theme.dart';
+import 'detail_saisie.dart';
 
 class ListeSaisies extends StatefulWidget {
   final Saisie saisie;
@@ -23,6 +24,9 @@ class ListeSaisies extends StatefulWidget {
   final Widget Function(BuildContext context, Map<String, dynamic> e) element;
   final Color couleur;
 
+  /// Contenu du détail ouvert au toucher d'une ligne
+  final ContenuDetail? detail;
+
   const ListeSaisies({
     super.key,
     required this.saisie,
@@ -34,6 +38,7 @@ class ListeSaisies extends StatefulWidget {
     required this.nouveau,
     required this.element,
     this.couleur = AppColors.marine,
+    this.detail,
   });
 
   @override
@@ -117,7 +122,15 @@ class _ListeSaisiesState extends State<ListeSaisies> {
                 // Saisies faites sans réseau, pas encore reçues par le serveur
                 EnvoisDeLaListe(widget.saisie),
                 for (final e in _elements)
-                  Padding(padding: const EdgeInsets.only(bottom: 10), child: widget.element(context, e)),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: widget.detail == null
+                        ? widget.element(context, e)
+                        : _Touchable(
+                            onTap: () => ouvrirDetail(context, widget.saisie, e, widget.detail!),
+                            child: widget.element(context, e),
+                          ),
+                  ),
                 if (_chargement)
                   const Padding(
                     padding: EdgeInsets.all(24),
@@ -138,6 +151,24 @@ class _ListeSaisiesState extends State<ListeSaisies> {
       ),
     );
   }
+}
+
+/// Carte touchable : l'effet d'appui passe au-dessus de la carte.
+class _Touchable extends StatelessWidget {
+  final VoidCallback onTap;
+  final Widget child;
+  const _Touchable({required this.onTap, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Stack(children: [
+        child,
+        Positioned.fill(
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(borderRadius: BorderRadius.circular(18), onTap: onTap),
+          ),
+        ),
+      ]);
 }
 
 class _Message extends StatelessWidget {

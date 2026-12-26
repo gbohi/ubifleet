@@ -107,9 +107,10 @@ class AccueilScreen extends StatelessWidget {
         const SizedBox(height: 0),
         _CarteJour(),
         const SizedBox(height: 14),
-        _CarteControle(onTap: () => ouvrirSaisie(context, const ControleSaisieScreen()),
-            onHistorique: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const ControlesScreen()))),
+        _CarteControle(
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const ControlesScreen())),
+            onNouveau: () => ouvrirSaisie(context, const ControleSaisieScreen())),
         const SizedBox(height: 18),
         const Text('Que voulez-vous faire ?',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
@@ -198,8 +199,8 @@ class _Compteur extends StatelessWidget {
 /// Contrôle du véhicule mis en avant (maquette).
 class _CarteControle extends StatelessWidget {
   final VoidCallback onTap;
-  final VoidCallback onHistorique;
-  const _CarteControle({required this.onTap, required this.onHistorique});
+  final VoidCallback onNouveau;
+  const _CarteControle({required this.onTap, required this.onNouveau});
 
   @override
   Widget build(BuildContext context) => Material(
@@ -222,14 +223,15 @@ class _CarteControle extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text('Contrôle véhicule', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
                   SizedBox(height: 2),
-                  Text('Avant de prendre la route : 2 minutes pour vérifier l\'essentiel.',
+                  Text('Mes contrôles et leur détail. Avant de prendre la route : 2 minutes pour vérifier l\'essentiel.',
                       style: TextStyle(fontSize: 13, color: AppColors.texteSecondaire, height: 1.35)),
                 ]),
               ),
-              IconButton(
-                tooltip: 'Mes contrôles',
-                onPressed: onHistorique,
-                icon: const Icon(Icons.history_rounded, color: AppColors.marine),
+              IconButton.filled(
+                tooltip: 'Nouveau contrôle',
+                onPressed: onNouveau,
+                style: IconButton.styleFrom(backgroundColor: AppColors.vert, foregroundColor: Colors.white),
+                icon: const Icon(Icons.add_rounded),
               ),
             ]),
           ),
