@@ -203,12 +203,17 @@ export class CarburantListComponent implements OnInit {
     return range;
   }
 
-  // ── Photo tableau de bord lightbox ──
-  photoLightbox = signal<string | null>(null);
+  // ── Photos de la prise (ticket, tableau de bord) : lightbox ──
+  photoLightbox = signal<{ url: string; type: 'ticket' | 'tableau' } | null>(null);
 
-  openPhoto(e: Event, url: string): void {
+  openPhoto(e: Event, url: string, type: 'ticket' | 'tableau'): void {
     e.stopPropagation();
-    this.photoLightbox.set(url);
+    this.photoLightbox.set({ url, type });
+  }
+
+  /** Écarts relevés sur les photos (infobulle) */
+  messagesEcarts(p: PleinCarburant): string {
+    return (p.controles_photos ?? []).map(e => '• ' + e.message).join('\n');
   }
   closePhoto(): void { this.photoLightbox.set(null); }
 

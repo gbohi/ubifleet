@@ -1,6 +1,7 @@
 // Écrans de saisie : valeurs par défaut, contrôles avant envoi, données envoyées.
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -9,6 +10,7 @@ import 'package:provider/provider.dart';
 
 import 'package:ubifleet/core/format.dart';
 import 'package:ubifleet/core/services/hors_ligne.dart';
+import 'package:ubifleet/core/services/lecture_texte.dart';
 import 'package:ubifleet/core/services/mobile_service.dart';
 import 'package:ubifleet/core/services/stockage_local.dart';
 import 'package:ubifleet/features/carburant/carburant_screen.dart';
@@ -19,8 +21,10 @@ import 'package:ubifleet/shared/models/mobile.dart';
 import 'package:ubifleet/shared/providers/donnees_provider.dart';
 import 'package:ubifleet/shared/providers/envois_provider.dart';
 import 'package:ubifleet/shared/theme/app_theme.dart';
+import 'package:ubifleet/shared/widgets/formulaire.dart';
 
 import 'faux_service.dart';
+import 'textes_photos.dart';
 
 late FauxService service;
 late EnvoisProvider envois;
@@ -89,6 +93,7 @@ void main() {
   testWidgets('prise de carburant : prix imposé, montant calculé, rien de prix envoyé', (tester) async {
     await ouvrir(tester, const PriseSaisieScreen());
     expect(find.text('4521 JK 01'), findsOneWidget); // véhicule habituel
+    await tester.scrollUntilVisible(find.text(fcfa(700)), 200, scrollable: find.byType(Scrollable).first);
     expect(find.text(fcfa(700)), findsOneWidget); // prix grisé
 
     await tester.enterText(find.widgetWithText(TextField, 'Dernier : ${nombre(128450)}'), '128600');
@@ -107,6 +112,46 @@ void main() {
     expect(c['type_mouvement'], 'course');
     expect(c.containsKey('prix_litre'), isFalse);
     expect(find.text('ouvrir'), findsOneWidget); // écran refermé
+  });
+
+  testWidgets('prise de carburant : ticket et compteur lus sur les photos', (tester) async {
+    final dossier = Directory.systemTemp.createTempSync('photos');
+    addTearDown(() {
+      photoPourTest = null;
+      lecteurTexte = LecteurMlKit();
+      dossier.deleteSync(recursive: true);
+    });
+    var n = 0;
+    photoPourTest = () async {
+      final f = File('${dossier.path}/photo${n++}.png')..writeAsBytesSync(pngVide);
+      return f.path;
+    };
+    lecteurTexte = FauxLecteur([ticketTotal, tableauDeBord]);
+    await ouvrir(tester, const PriseSaisieScreen());
+
+    await toucher(tester, find.text('Ticket'));
+    await toucher(tester, find.text('Tableau de bord'));
+    expect(find.text('${litres(33.93)} · ${fcfa(30707)} · 24/12/2026 11:12'), findsOneWidget);
+    expect(find.text(km(158949)), findsOneWidget);
+    expect(find.text('Lu sur la photo : vérifiez.'), findsWidgets);
+    // Incohérences signalées, sans bloquer
+    await tester.scrollUntilVisible(find.text('À vérifier'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.textContaining('du essence, mais ce véhicule roule au gasoil'), findsOneWidget);
+    expect(find.textContaining('AA 565 SX'), findsOneWidget);
+    expect(find.textContaining('${fcfa(905)} le litre'), findsOneWidget);
+
+    await toucher(tester, find.text('Enregistrer la prise'));
+    final e = service.envois.single;
+    expect(e.champs['volume_litres'], '33.93');
+    expect(e.champs['kilometrage_releve'], '158949');
+    expect(e.champs['station'], 's2');
+    expect(e.champs['bon_carburant'], '7941/8027');
+    expect(e.champs['date_plein'], '2026-12-24');
+    expect(e.champs['heure_plein'], '11:12');
+    final lecture = jsonDecode('${e.champs['lecture_photos']}') as Map;
+    expect(lecture['ticket']['total'], 30707);
+    expect(lecture['compteur'], {'kilometrage': 158949, 'plaque': 'AB 211 JL'});
+    expect(e.fichiersUniques.keys, unorderedEquals(['photo_bon', 'photo_tableau_bord']));
   });
 
   testWidgets('prise de carburant en tournée : type imposé, tournée rattachée', (tester) async {

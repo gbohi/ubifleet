@@ -4,7 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:ubifleet/core/services/mobile_service.dart';
 import 'package:ubifleet/shared/models/mobile.dart';
 
-const vehiculeTest = VehiculeCourt(id: 'v1', immatriculation: '4521 JK 01', kilometrage: 128450);
+const vehiculeTest = VehiculeCourt(id: 'v1', immatriculation: '4521 JK 01', kilometrage: 128450, typeCarburant: 'diesel');
 
 class Envoi {
   final Saisie saisie;
@@ -48,6 +48,7 @@ class FauxService extends MobileService {
   Future<Referentiels> referentiels() async => const Referentiels(
         typesReleve: [Choix('releve', 'Relevé simple'), Choix('tournee', 'Tournée')],
         typesPrise: [Choix('tournee', 'Tournée'), Choix('course', 'Course')],
+        stations: [Station('s1', 'Total Riviera 2', 'Abidjan'), Station('s2', 'TotalEnergies Yop Banco Nord', 'Yopougon')],
         tournees: [Tournee(5, '05A', 'Yopougon nord', 'YOP')],
         typesSinistre: [Choix('accident', 'Accident'), Choix('vol', 'Vol')],
         zonesProbleme: [Choix('freins', 'Freins'), Choix('moteur', 'Moteur')],

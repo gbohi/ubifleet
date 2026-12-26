@@ -92,6 +92,35 @@ Le réglage arrive avec `/mobile/accueil/` (`config`) et reste sur le téléphon
 - Désactivé : le réseau est nécessaire ; les saisies déjà en attente partent quand même.
 
 
+## Lecture des photos (carburant)
+
+Sur l'écran « Nouvelle prise de carburant », le chauffeur photographie le
+**ticket** et le **tableau de bord**. Le texte est reconnu **sur le téléphone**
+(Google ML Kit, `google_mlkit_text_recognition`) : rien n'est envoyé ailleurs,
+et cela fonctionne sans réseau.
+
+- Champs remplis : date et heure, litres, mode de paiement, n° du ticket,
+  station (rapprochée de la liste du parc), compteur (nombre après « ODO »).
+  Ils restent modifiables ; le chauffeur valide toujours lui-même.
+- Avant l'envoi, un encadré « À vérifier » signale, sans bloquer : un produit
+  différent du carburant du véhicule, une autre immatriculation, un compteur
+  en recul ou un prix du ticket différent de celui du parc.
+- Les deux photos et ce qui a été lu sont envoyés avec la prise. Le serveur
+  compare la lecture à la saisie (litres ou compteur corrigés, ticket déjà
+  utilisé, date…) et prévient le gestionnaire par une alerte.
+- Règles de lecture : `lib/core/lecture/lecture_photos.dart`, testées dans
+  `test/lecture_photos_test.dart`. Le ticket se lit par mots repères (DATE,
+  QTE, PRIX UNITAIRE, TOTAL…). Un ticket d'une nouvelle marque : ajouter son
+  texte reconnu dans les tests et ajuster les règles.
+
+Mise en place :
+- **Android** : rien à faire (minSdk 21).
+- **iOS** (sur un Mac, avec Xcode) : cible iOS 15 au minimum ; dans
+  *Runner › Build Settings › Other Linker Flags*, ajouter `-ObjC` et
+  `-all_load` ; ajouter `LatinOCRResources.bundle` (version 9.0.3 de
+  `d-date/google-mlkit-swiftpm`) à *Copy Bundle Resources*. Voir la page du
+  paquet `google_mlkit_text_recognition`.
+
 ## Icône et écran de lancement
 
 L'icône (Android, iPhone) et les images de l'écran de lancement natif sont

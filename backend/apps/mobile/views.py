@@ -24,6 +24,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from apps.carburant.models import PleinsCarburant, PrixCarburant, Station
+from apps.carburant import controles_photos
 from apps.carburant.serializers import PleinSerializer
 from apps.carburant.tournees import en_cours
 from apps.carburant.views import PleinViewSet
@@ -333,6 +334,15 @@ class MesPrisesViewSet(MesSaisiesMixin, PleinViewSet):
         d['prix_litre'] = prix.prix
         d['montant_fcfa'] = (prix.prix * d['volume_litres']).quantize(Decimal('0.01'))
         super().perform_create(serializer)
+        # Lecture des photos faite sur le téléphone : gardée, comparée à la saisie
+        plein = serializer.instance
+        lecture = controles_photos.nettoyer(self.request.data.get('lecture_photos'))
+        if lecture:
+            plein.lecture_photos = lecture
+            plein.controles_photos = controles_photos.verifier(plein, lecture)
+            PleinsCarburant.objects.filter(pk=plein.pk).update(
+                lecture_photos=plein.lecture_photos, controles_photos=plein.controles_photos)
+            controles_photos.alerter(plein)
 
 
 # ── Sinistres : déclaration avec photos et documents ─────────────────────

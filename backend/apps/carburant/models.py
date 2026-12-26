@@ -209,6 +209,11 @@ class PleinsCarburant(UbiFleetBaseModel):
         default=StatutValidation.VALIDE
     )
     motif_anomalie = models.TextField(blank=True)
+    # Application mobile : valeurs lues sur les photos du ticket et du tableau
+    # de bord (avant correction par le chauffeur) et écarts constatés à
+    # l'enregistrement (cf. controles_photos.py)
+    lecture_photos = models.JSONField(default=dict, blank=True, verbose_name="Lecture des photos")
+    controles_photos = models.JSONField(default=list, blank=True, verbose_name="Écarts relevés sur les photos")
     # Saisie / correction hors de la fenêtre de saisie (cf. parametrage.fenetre_saisie)
     saisie_hors_delai = models.BooleanField(default=False, verbose_name="Saisi hors délai")
     hors_delai_par = models.ForeignKey(

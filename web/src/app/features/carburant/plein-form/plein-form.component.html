@@ -58,6 +58,16 @@
         Vérifiez le volume et le kilométrage : une correction recalcule la consommation et clôture l'alerte si elle redevient normale.</span>
       </div>
     }
+    @if (ecartsPhotos().length) {
+      <div class="alert alert-warning">
+        <i class="fas fa-exclamation-triangle"></i>
+        <span><strong>À vérifier : écarts relevés sur les photos du chauffeur.</strong>
+          <ul class="liste-ecarts">
+            @for (e of ecartsPhotos(); track e.code + e.message) { <li>{{ e.message }}</li> }
+          </ul>
+        </span>
+      </div>
+    }
     @if (infoHorsDelai()) {
       <div class="alert alert-info"><i class="fas fa-history"></i> {{ infoHorsDelai() }}</div>
     }
@@ -278,6 +288,26 @@
               <textarea formControlName="notes" class="form-control"
                         rows="2" placeholder="Observations..."></textarea>
             </div>
+
+            @if (photoTicket() || lectureTicket() || lectureCompteur()) {
+              <!-- Saisie depuis le mobile : photo du ticket et lecture des photos -->
+              <div class="form-group">
+                <label class="form-label"><i class="fas fa-receipt"></i> Photo du ticket</label>
+                @if (photoTicket()) {
+                  <a [href]="photoTicket()!" target="_blank" class="photo-preview-wrap" title="Ouvrir la photo du ticket">
+                    <img [src]="photoTicket()!" alt="Ticket" class="photo-preview" />
+                  </a>
+                } @else {
+                  <div class="form-hint">Pas de photo du ticket.</div>
+                }
+                @if (lectureTicket()) {
+                  <div class="lecture-photo"><i class="fas fa-magic"></i> Lu sur le ticket : {{ lectureTicket() }}</div>
+                }
+                @if (lectureCompteur()) {
+                  <div class="lecture-photo"><i class="fas fa-magic"></i> Lu sur le tableau de bord : {{ lectureCompteur() }}</div>
+                }
+              </div>
+            }
 
             <!-- Photo tableau de bord -->
             <div class="form-group">

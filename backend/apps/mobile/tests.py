@@ -168,6 +168,45 @@ class ApiMobileTests(UtilisateursMixin, APITestCase):
         self.assertEqual(r.status_code, 400)
         self.assertIn('prix_litre', r.data)
 
+    def test_prise_lue_sur_photos_ecarts_et_alerte(self):
+        lecture = {
+            'ticket': {'date': str(self.aujourdhui), 'heure': '11:12', 'quantite': '33.93',
+                       'prix_unitaire': '905', 'total': '30707', 'numero': '7941/8027',
+                       'produit': 'essence', 'immatriculation': 'AA 565 SX', 'champ_inconnu': 'x'},
+            'compteur': {'kilometrage': 1250, 'plaque': '4521 JK O1'},
+        }
+        r = self.client.post(URL + 'prises/', {
+            'vehicule': str(self.v.id), 'type_mouvement': 'course', 'date_plein': str(self.aujourdhui),
+            'heure_plein': '11:12', 'volume_litres': '35', 'kilometrage_releve': 1300,
+            'bon_carburant': '7941/8027', 'lecture_photos': json.dumps(lecture),
+            'photo_bon': png('ticket.png'), 'photo_tableau_bord': png('tdb.png')}, format='multipart')
+        self.assertEqual(r.status_code, 201, r.data)
+        p = PleinsCarburant.objects.get(pk=r.data['id'])
+        self.assertTrue(p.photo_bon and p.photo_tableau_bord)
+        self.assertNotIn('champ_inconnu', p.lecture_photos['ticket'])
+        codes = [e['code'] for e in p.controles_photos]
+        # Prix différent du parc, litres et compteur corrigés, gasoil attendu,
+        # immatriculation du ticket ; la plaque « O1 » lue pour « 01 » est acceptée
+        self.assertEqual(codes, ['prix_different', 'volume_corrige', 'km_corrige',
+                                 'carburant_different', 'immatriculation'])
+        self.assertEqual(r.data['controles_photos'], p.controles_photos)
+        alerte = Alerte.objects.get(type_alerte='plein_anomalie', vehicule=self.v)
+        self.assertIn('905', alerte.message)
+        # Même ticket présenté une seconde fois : signalé
+        lecture['ticket'].update(quantite='20', prix_unitaire='700', total='14000', produit='gasoil',
+                                 immatriculation='')
+        r = self.client.post(URL + 'prises/', {
+            'vehicule': str(self.v.id), 'type_mouvement': 'course', 'date_plein': str(self.aujourdhui),
+            'heure_plein': '12:00', 'volume_litres': '20', 'kilometrage_releve': 1400,
+            'lecture_photos': json.dumps({'ticket': lecture['ticket']})}, format='multipart')
+        self.assertEqual(r.status_code, 201, r.data)
+        self.assertEqual([e['code'] for e in r.data['controles_photos']], ['ticket_deja_utilise'])
+        # Sans lecture (saisie manuelle) : rien à contrôler
+        r = self.client.post(URL + 'prises/', {
+            'vehicule': str(self.v.id), 'type_mouvement': 'course', 'date_plein': str(self.aujourdhui),
+            'heure_plein': '13:00', 'volume_litres': '10', 'kilometrage_releve': 1500})
+        self.assertEqual(r.data['controles_photos'], [])
+
     def test_sinistre_avec_fichiers(self):
         r = self.client.post(URL + 'sinistres/', {
             'vehicule': str(self.v.id), 'type_sinistre': 'accident', 'date_sinistre': str(self.aujourdhui),

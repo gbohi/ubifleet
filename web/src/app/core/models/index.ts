@@ -158,6 +158,9 @@ export interface PleinCarburant {
   bon_carburant: string;
   photo_bon: string | null;
   photo_tableau_bord: string | null;
+  /** Application mobile : valeurs lues sur les photos, et écarts constatés */
+  lecture_photos?: LecturePhotos;
+  controles_photos?: { code: string; message: string }[];
   statut_validation: StatutValidation;
   statut_display: string;
   motif_anomalie: string;
@@ -165,6 +168,15 @@ export interface PleinCarburant {
   agence: string;
   agence_nom: string;
   created_at: string;
+}
+
+export interface LecturePhotos {
+  ticket?: {
+    marque?: string; station?: string; date?: string; heure?: string;
+    quantite?: string; prix_unitaire?: string; total?: string; numero?: string;
+    immatriculation?: string; produit?: string; mode_paiement?: string; kilometrage?: number;
+  };
+  compteur?: { kilometrage?: number; plaque?: string };
 }
 
 export interface Station {

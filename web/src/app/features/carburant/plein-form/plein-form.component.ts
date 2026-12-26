@@ -13,6 +13,7 @@ import { OptionRecherche, SelectRechercheComponent } from '../../../shared/selec
 import { FenetreSaisieService, messageErreurApi } from '../../../core/services/fenetre-saisie.service';
 import { TypesMouvementService } from '../../../core/services/types-mouvement.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { LecturePhotos } from '../../../core/models';
 
 /** Code du type de mouvement réservé qui rattache la prise à une tournée. */
 const TYPE_TOURNEE = 'tournee';
@@ -85,6 +86,11 @@ export class PleinFormComponent implements OnInit {
   photoFile        = signal<File | null>(null);
   photoPreview     = signal<string | null>(null);   // data URL pour prévisualisation
   photoExistante   = signal<string | null>(null);   // URL de la photo déjà enregistrée
+  // Saisie depuis le mobile : photo du ticket, valeurs lues et écarts relevés
+  photoTicket      = signal<string | null>(null);
+  ecartsPhotos     = signal<{ code: string; message: string }[]>([]);
+  lectureTicket    = signal<string | null>(null);
+  lectureCompteur  = signal<string | null>(null);
   photoSupprimee   = signal(false);                 // si l'utilisateur veut supprimer la photo
 
   form = this.fb.group({
@@ -249,6 +255,9 @@ export class PleinFormComponent implements OnInit {
             if (p.photo_tableau_bord) {
               this.photoExistante.set(p.photo_tableau_bord);
             }
+            this.photoTicket.set(p.photo_bon || null);
+            this.ecartsPhotos.set(p.controles_photos ?? []);
+            this.resumerLecture(p.lecture_photos);
             this.verrouille.set(!!p.verrouille);
             this.lectureSeule.set(!!p.verrouille || p.modifiable === false);
             this.supprimable.set(!!p.supprimable);
@@ -315,6 +324,27 @@ export class PleinFormComponent implements OnInit {
     this.photoFile.set(null);
     this.photoPreview.set(null);
     if (this.photoExistante()) this.photoSupprimee.set(true);
+  }
+
+  /** Ce que le téléphone a lu sur les photos, en une ligne */
+  private resumerLecture(l: LecturePhotos | undefined): void {
+    const nombre = (v: string | number | undefined, d = 2) =>
+      v === undefined || v === null || v === '' ? null : Number(v).toLocaleString('fr-FR', { maximumFractionDigits: d });
+    const t = l?.ticket;
+    if (t) {
+      const date = t.date ? t.date.split('-').reverse().join('/') + (t.heure ? ' ' + t.heure : '') : null;
+      this.lectureTicket.set([
+        t.quantite && `${nombre(t.quantite)} L`,
+        t.prix_unitaire && `${nombre(t.prix_unitaire, 0)} F/L`,
+        t.total && `total ${nombre(t.total, 0)} F`,
+        t.produit, date, t.numero && `ticket n° ${t.numero}`, t.immatriculation, t.station,
+      ].filter(Boolean).join(' · ') || null);
+    }
+    const c = l?.compteur;
+    if (c) {
+      this.lectureCompteur.set([c.kilometrage && `${nombre(c.kilometrage, 0)} km`, c.plaque && `plaque ${c.plaque}`]
+        .filter(Boolean).join(' · ') || null);
+    }
   }
 
   currentPhotoUrl(): string | null {

@@ -52,11 +52,13 @@ class PleinSerializer(FenetreSaisieSerializerMixin, serializers.ModelSerializer)
             'kilometrage_releve', 'kilometrage_depart', 'consommation_calculee',
             'mode_paiement', 'mode_paiement_display', 'bon_carburant', 'photo_bon', 'photo_tableau_bord',
             'statut_validation', 'statut_display', 'motif_anomalie',
+            'lecture_photos', 'controles_photos',
             'valide_par', 'date_validation',
             'agence', 'agence_nom', 'notes', 'created_at',
         ] + FenetreSaisieSerializerMixin.CHAMPS_FENETRE
         read_only_fields = [
             'consommation_calculee', 'statut_validation', 'motif_anomalie',
+            'lecture_photos', 'controles_photos',
             'valide_par', 'date_validation', 'created_at', 'kilometrage_depart', 'tournee_effectuee',
         ] + FenetreSaisieSerializerMixin.LECTURE_SEULE_FENETRE
         # Agence déduite du véhicule si elle n'est pas transmise

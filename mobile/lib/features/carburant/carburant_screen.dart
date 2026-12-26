@@ -3,8 +3,13 @@
 // Prises de carburant (une prise n'est pas forcément un plein). Le prix du
 // litre est celui fixé par le parc : affiché grisé, imposé par le serveur.
 
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import '../../core/lecture/lecture_photos.dart';
+import '../../core/services/lecture_texte.dart';
 import '../../core/format.dart';
 import '../../core/services/mobile_service.dart';
 import '../../shared/models/mobile.dart';
@@ -124,7 +129,16 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
   String _paiement = 'carte';
   DateTime _quand = DateTime.now();
   String? _ticket;
+  String? _photoCompteur;
+  final _numero = TextEditingController();
   bool _envoi = false;
+
+  // Lecture des photos : ce qui a été lu, et les champs remplis par la lecture
+  LectureTicket? _lectureTicket;
+  LectureCompteur? _lectureCompteur;
+  bool _lectureTicketEnCours = false;
+  bool _lectureCompteurEnCours = false;
+  final _valeursLues = <String, String>{};
 
   static const _paiements = [Choix('carte', 'Carte carburant'), Choix('especes', 'Espèces')];
 
@@ -146,6 +160,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
   void dispose() {
     _km.dispose();
     _litres.dispose();
+    _numero.dispose();
     _notes.dispose();
     super.dispose();
   }
@@ -165,6 +180,114 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
       // Véhicule en tournée : la prise lui est rattachée (règle du serveur)
       if (c?.tourneeEnCours != null) _type = 'tournee';
     });
+  }
+
+  // ── Lecture des photos ───────────────────────────────────────────────
+
+  /// Le champ affiche toujours la valeur lue (pas retouchée par le chauffeur)
+  bool _lu(String champ, String valeurActuelle) => _valeursLues[champ] == valeurActuelle;
+
+  void _remplir(String champ, String valeur, void Function() appliquer) {
+    _valeursLues[champ] = valeur;
+    appliquer();
+  }
+
+  Future<void> _photoTicket(String? chemin) async {
+    setState(() {
+      _ticket = chemin;
+      _lectureTicket = null;
+      _lectureTicketEnCours = chemin != null;
+    });
+    if (chemin == null) return;
+    final lignes = await lecteurTexte.lignes(chemin);
+    if (!mounted || _ticket != chemin) return;
+    final t = lireTicket(lignes);
+    final stations = context.read<DonneesProvider>().referentiels.stations;
+    setState(() {
+      _lectureTicket = t;
+      _lectureTicketEnCours = false;
+      if (t.quantite != null) {
+        final texte = _texteLitres(t.quantite!);
+        _remplir('litres', texte, () => _litres.text = texte);
+      }
+      if (t.date != null) {
+        final d = t.avecHeure ? t.date! : DateTime(t.date!.year, t.date!.month, t.date!.day, _quand.hour, _quand.minute);
+        _remplir('quand', d.toIso8601String(), () => _quand = d);
+      }
+      if (t.modePaiement != null) _remplir('paiement', t.modePaiement!, () => _paiement = t.modePaiement!);
+      if (t.numero != null) _remplir('numero', t.numero!, () => _numero.text = t.numero!);
+      final st = stationDuTicket(lignes, stations);
+      if (st != null) _remplir('station', st.id, () => _station = st);
+    });
+  }
+
+  Future<void> _photoTableauBord(String? chemin) async {
+    setState(() {
+      _photoCompteur = chemin;
+      _lectureCompteur = null;
+      _lectureCompteurEnCours = chemin != null;
+    });
+    if (chemin == null) return;
+    final lignes = await lecteurTexte.lignes(chemin);
+    if (!mounted || _photoCompteur != chemin) return;
+    final c = lireCompteur(lignes, dernierKm: _contexte?.vehicule.kilometrage ?? _vehicule?.kilometrage);
+    setState(() {
+      _lectureCompteur = c;
+      _lectureCompteurEnCours = false;
+      if (c.kilometrage != null) {
+        final texte = '${c.kilometrage}';
+        _remplir('km', texte, () => _km.text = texte);
+      }
+    });
+  }
+
+  static String _texteLitres(double l) => l.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '').replaceAll('.', ',');
+
+  /// Points à vérifier avant l'envoi (n'empêchent pas d'enregistrer)
+  List<String> get _aVerifier {
+    final t = _lectureTicket, c = _lectureCompteur, v = _contexte?.vehicule ?? _vehicule;
+    final prix = _contexte?.prixLitre;
+    final type = v?.typeCarburant;
+    final attendu = const {'essence': 'essence', 'hybride': 'essence', 'diesel': 'gasoil', 'gasoil': 'gasoil'}[type];
+    return [
+      if (t?.produit != null && attendu != null && t!.produit != attendu)
+        'Le ticket indique du ${t.produit}, mais ce véhicule roule au $attendu.',
+      if (t?.immatriculation != null && v != null && !memeImmatriculation(t!.immatriculation!, v.immatriculation))
+        'Le ticket porte l\'immatriculation ${t.immatriculation}, et non ${v.immatriculation}.',
+      if (c?.plaque != null && v != null && !memeImmatriculation(c!.plaque!, v.immatriculation))
+        'La plaque lue sur la photo du compteur est ${c.plaque}, et non ${v.immatriculation}.',
+      if (c?.kilometrage != null && v != null && v.kilometrage > 0 && c!.kilometrage! < v.kilometrage)
+        'Le compteur lu (${nombre(c.kilometrage)} km) est inférieur au dernier relevé (${nombre(v.kilometrage)} km).',
+      if (t?.prixUnitaire != null && prix != null && (t!.prixUnitaire! - prix).abs() >= 1)
+        'Le ticket indique ${fcfa(t.prixUnitaire)} le litre : le prix du parc (${fcfa(prix)}) sera appliqué.',
+    ];
+  }
+
+  String? get _resumeTicket {
+    final t = _lectureTicket;
+    if (t == null) return null;
+    if (t.vide) return 'Rien n\'a pu être lu : remplissez les champs.';
+    return [
+      if (t.quantite != null) litres(t.quantite),
+      if (t.total != null) fcfa(t.total),
+      if (t.date != null) t.avecHeure ? '${dateCourte(t.date!)} ${heure(t.date!)}' : dateCourte(t.date!),
+    ].join(' · ');
+  }
+
+  String? get _resumeCompteur {
+    final c = _lectureCompteur;
+    if (c == null) return null;
+    if (c.kilometrage == null) return 'Compteur non lu : saisissez-le.';
+    return km(c.kilometrage);
+  }
+
+  /// Ce qui a été lu, envoyé au serveur pour les contrôles
+  String? get _lectureJson {
+    final l = {
+      if (_lectureTicket != null && !_lectureTicket!.vide) 'ticket': _lectureTicket!.toJson(),
+      if (_lectureCompteur != null && !_lectureCompteur!.vide) 'compteur': _lectureCompteur!.toJson(),
+    };
+    return l.isEmpty ? null : jsonEncode(l);
   }
 
   double? get _volume => double.tryParse(_litres.text.replaceAll(',', '.').replaceAll(' ', ''));
@@ -198,8 +321,10 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
         'volume_litres': _volume!.toStringAsFixed(2),
         'mode_paiement': _paiement,
         'station': _station?.id,
+        'bon_carburant': _numero.text.trim(),
+        'lecture_photos': _lectureJson,
         'notes': _notes.text.trim(),
-      }, fichiersUniques: {'photo_bon': ?_ticket},
+      }, fichiersUniques: {'photo_bon': ?_ticket, 'photo_tableau_bord': ?_photoCompteur},
         titre: _vehicule!.immatriculation,
         detail: 'Prise de carburant · ${litres(_volume)} · ${jourHeure(_quand)}',
         succes: 'Prise de carburant enregistrée');
@@ -220,6 +345,32 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
         const Libelle('Véhicule'),
         ChampVehicule(valeur: _vehicule, onChanged: _changerVehicule),
         if (_contexte?.horsLigne == true) const AvisHorsLigne(),
+        const Libelle('Photos'),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+            child: _PhotoLue(
+              titre: 'Ticket',
+              icone: Icons.receipt_long_rounded,
+              chemin: _ticket,
+              enCours: _lectureTicketEnCours,
+              resume: _resumeTicket,
+              onChanged: _photoTicket,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: _PhotoLue(
+              titre: 'Tableau de bord',
+              icone: Icons.speed_rounded,
+              chemin: _photoCompteur,
+              enCours: _lectureCompteurEnCours,
+              resume: _resumeCompteur,
+              onChanged: _photoTableauBord,
+            ),
+          ),
+        ]),
+        const Aide('Photographiez le ticket et le compteur : les champs se remplissent tout seuls. Vérifiez-les.',
+            icone: Icons.auto_awesome_rounded),
         if (te != null)
           Aide('Tournée ${te.libelle} en cours : la prise lui est rattachée automatiquement.',
               icone: Icons.route_rounded, couleur: AppColors.marine)
@@ -253,6 +404,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
           libelleDate: 'Date de la prise',
           onChanged: (d) => setState(() => _quand = d),
         ),
+        if (_lu('quand', _quand.toIso8601String())) const _LuSurLaPhoto(),
         const Libelle('Compteur (km)'),
         TextField(
           controller: _km,
@@ -263,6 +415,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
             suffixText: 'km',
           ),
         ),
+        if (_lu('km', _km.text)) const _LuSurLaPhoto(),
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -288,6 +441,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
             ]),
           ),
         ]),
+        if (_lu('litres', _litres.text)) const _LuSurLaPhoto(),
         const Aide('Prix en vigueur, fixé par le parc.', icone: Icons.lock_outline_rounded),
         const SizedBox(height: 14),
         Container(
@@ -314,6 +468,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
           couleur: AppColors.vert,
           onChanged: (p) => setState(() => _paiement = p),
         ),
+        if (_lu('paiement', _paiement)) const _LuSurLaPhoto(),
         const Libelle('Station', facultatif: true),
         BoiteChamp(
           icone: Icons.place_outlined,
@@ -325,8 +480,15 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
             if (s != null) setState(() => _station = s);
           },
         ),
-        const Libelle('Photo du ticket', facultatif: true),
-        PhotoUnique(chemin: _ticket, onChanged: (p) => setState(() => _ticket = p), libelle: 'Photographier le ticket'),
+        if (_station != null && _lu('station', _station!.id)) const _LuSurLaPhoto(),
+        const Libelle('N° du ticket', facultatif: true),
+        TextField(
+          controller: _numero,
+          decoration: const InputDecoration(hintText: 'Numéro imprimé sur le ticket'),
+          onChanged: (_) => setState(() {}),
+        ),
+        if (_lu('numero', _numero.text)) const _LuSurLaPhoto(),
+        if (_aVerifier.isNotEmpty) _AVerifier(_aVerifier),
         const Libelle('Commentaire', facultatif: true),
         TextField(
           controller: _notes,
@@ -338,4 +500,153 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
       ]),
     );
   }
+}
+
+/// Photo à lire : vignette, lecture en cours, résumé de ce qui a été lu.
+class _PhotoLue extends StatelessWidget {
+  final String titre;
+  final IconData icone;
+  final String? chemin;
+  final bool enCours;
+  final String? resume;
+  final ValueChanged<String?> onChanged;
+  const _PhotoLue({
+    required this.titre,
+    required this.icone,
+    required this.chemin,
+    required this.enCours,
+    required this.resume,
+    required this.onChanged,
+  });
+
+  Future<void> _prendre(BuildContext context) async {
+    final p = await prendrePhoto(context);
+    if (p != null) onChanged(p);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final vignette = chemin == null
+        ? Material(
+            color: AppColors.vertClair,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _prendre(context),
+              child: SizedBox(
+                height: 112,
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Icon(icone, color: AppColors.vert, size: 30),
+                  const SizedBox(height: 6),
+                  Text(titre, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.vertTexte)),
+                  const Text('Photographier', style: TextStyle(fontSize: 12, color: AppColors.texteSecondaire)),
+                ]),
+              ),
+            ),
+          )
+        : ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: SizedBox(
+              height: 112,
+              child: Stack(fit: StackFit.expand, children: [
+                Image.file(File(chemin!), fit: BoxFit.cover),
+                if (enCours)
+                  Container(
+                    color: Colors.black45,
+                    alignment: Alignment.center,
+                    child: const Column(mainAxisSize: MainAxisSize.min, children: [
+                      SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
+                      SizedBox(height: 6),
+                      Text('Lecture…', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: Row(children: [
+                    _Rond(Icons.refresh_rounded, 'Reprendre', () => _prendre(context)),
+                    const SizedBox(width: 6),
+                    _Rond(Icons.delete_outline_rounded, 'Retirer', () => onChanged(null)),
+                  ]),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Container(
+                    color: Colors.black54,
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    child: Text(titre, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                  ),
+                ),
+              ]),
+            ),
+          );
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      vignette,
+      if (resume != null && !enCours)
+        Padding(
+          padding: const EdgeInsets.only(top: 6, left: 2),
+          child: Text(resume!, style: const TextStyle(fontSize: 12.5, color: AppColors.texteSecondaire, height: 1.3)),
+        ),
+    ]);
+  }
+}
+
+class _Rond extends StatelessWidget {
+  final IconData icone;
+  final String info;
+  final VoidCallback onTap;
+  const _Rond(this.icone, this.info, this.onTap);
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: Colors.black54,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Tooltip(
+            message: info,
+            child: Padding(padding: const EdgeInsets.all(6), child: Icon(icone, color: Colors.white, size: 18)),
+          ),
+        ),
+      );
+}
+
+/// Sous un champ rempli par la lecture d'une photo
+class _LuSurLaPhoto extends StatelessWidget {
+  const _LuSurLaPhoto();
+
+  @override
+  Widget build(BuildContext context) =>
+      const Aide('Lu sur la photo : vérifiez.', icone: Icons.auto_awesome_rounded, couleur: AppColors.vertTexte);
+}
+
+class _AVerifier extends StatelessWidget {
+  final List<String> points;
+  const _AVerifier(this.points);
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(top: 16),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: AppColors.orangeClair, borderRadius: BorderRadius.circular(16)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Row(children: [
+            Icon(Icons.warning_amber_rounded, color: AppColors.orangeTexte, size: 20),
+            SizedBox(width: 8),
+            Text('À vérifier', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.orangeTexte)),
+          ]),
+          const SizedBox(height: 6),
+          for (final p in points)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text('• $p', style: const TextStyle(fontSize: 13.5, color: AppColors.orangeTexte, height: 1.35)),
+            ),
+          const SizedBox(height: 6),
+          const Text('Vous pouvez enregistrer : le gestionnaire sera prévenu.',
+              style: TextStyle(fontSize: 12.5, color: AppColors.orangeTexte)),
+        ]),
+      );
 }

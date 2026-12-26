@@ -430,7 +430,11 @@ class Puces extends StatelessWidget {
 
 const extensionsDocuments = ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'doc', 'docx', 'xls', 'xlsx', 'odt', 'ods'];
 
+/// Tests : remplace l'appareil photo
+Future<String?> Function()? photoPourTest;
+
 Future<String?> prendrePhoto(BuildContext context, {bool galerie = false}) async {
+  if (photoPourTest != null) return photoPourTest!();
   try {
     final x = await ImagePicker().pickImage(
       source: galerie ? ImageSource.gallery : ImageSource.camera,

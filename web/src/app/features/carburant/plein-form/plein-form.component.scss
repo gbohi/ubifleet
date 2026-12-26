@@ -143,3 +143,8 @@
   border: 1.5px dashed var(--gray-200); border-radius: var(--radius-md); background: var(--gray-50);
 }
 .pf-cloture-case { display: flex; gap: 10px; align-items: center; font-size: 13px; cursor: pointer; }
+
+// Lecture des photos faite par le téléphone du chauffeur
+.lecture-photo { margin-top: 8px; font-size: 13px; color: var(--gray-600); }
+.lecture-photo i { color: var(--success, #127A50); margin-right: 4px; }
+.liste-ecarts { margin: 6px 0 0; padding-left: 18px; }
