@@ -116,8 +116,9 @@ def verifier(plein, lecture):
                             f"enregistré : {_nombre(Decimal(plein.kilometrage_releve), 0)} km.")
     attendu = PRODUIT_ATTENDU.get(plein.vehicule.type_carburant)
     if t.get('produit') and attendu and t['produit'] != attendu:
+        roule = {'essence': "à l'essence", 'gasoil': 'au gasoil'}[attendu]
         ecart('carburant_different', f"Produit du ticket : {t['produit']} ; "
-                                     f"le véhicule roule au {attendu}.")
+                                     f"le véhicule roule {roule}.")
     for source, immat in (('ticket', t.get('immatriculation')), ('tableau de bord', c.get('plaque'))):
         if immat and not meme_immatriculation(immat, plein.vehicule.immatriculation):
             ecart('immatriculation', f"Immatriculation lue sur le {source} : {immat} ; "

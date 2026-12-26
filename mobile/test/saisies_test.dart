@@ -136,7 +136,7 @@ void main() {
     expect(find.text('Lu sur la photo : vérifiez.'), findsWidgets);
     // Incohérences signalées, sans bloquer
     await tester.scrollUntilVisible(find.text('À vérifier'), 200, scrollable: find.byType(Scrollable).first);
-    expect(find.textContaining('du essence, mais ce véhicule roule au gasoil'), findsOneWidget);
+    expect(find.textContaining("de l'essence, mais ce véhicule roule au gasoil"), findsOneWidget);
     expect(find.textContaining('AA 565 SX'), findsOneWidget);
     expect(find.textContaining('${fcfa(905)} le litre'), findsOneWidget);
 

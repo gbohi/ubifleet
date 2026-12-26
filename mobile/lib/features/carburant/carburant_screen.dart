@@ -243,6 +243,9 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
 
   static String _texteLitres(double l) => l.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '').replaceAll('.', ',');
 
+  static const _avecArticle = {'essence': "de l'essence", 'gasoil': 'du gasoil'};
+  static const _rouleA = {'essence': "à l'essence", 'gasoil': 'au gasoil'};
+
   /// Points à vérifier avant l'envoi (n'empêchent pas d'enregistrer)
   List<String> get _aVerifier {
     final t = _lectureTicket, c = _lectureCompteur, v = _contexte?.vehicule ?? _vehicule;
@@ -251,7 +254,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
     final attendu = const {'essence': 'essence', 'hybride': 'essence', 'diesel': 'gasoil', 'gasoil': 'gasoil'}[type];
     return [
       if (t?.produit != null && attendu != null && t!.produit != attendu)
-        'Le ticket indique du ${t.produit}, mais ce véhicule roule au $attendu.',
+        'Le ticket indique ${_avecArticle[t.produit]}, mais ce véhicule roule ${_rouleA[attendu]}.',
       if (t?.immatriculation != null && v != null && !memeImmatriculation(t!.immatriculation!, v.immatriculation))
         'Le ticket porte l\'immatriculation ${t.immatriculation}, et non ${v.immatriculation}.',
       if (c?.plaque != null && v != null && !memeImmatriculation(c!.plaque!, v.immatriculation))
@@ -534,6 +537,7 @@ class _PhotoLue extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
               onTap: () => _prendre(context),
               child: SizedBox(
+                width: double.infinity,
                 height: 112,
                 child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(icone, color: AppColors.vert, size: 30),
