@@ -26,6 +26,7 @@ from rest_framework.response import Response
 from apps.carburant.models import PleinsCarburant, PrixCarburant, Station
 from apps.carburant import controles_photos
 from apps.carburant.serializers import PleinSerializer
+from apps.carburant import tournees
 from apps.carburant.tournees import en_cours
 from apps.carburant.views import PleinViewSet
 from apps.accounts.permissions import RoleBasedPermission
@@ -323,9 +324,13 @@ class MesPrisesViewSet(MesSaisiesMixin, PleinViewSet):
     def get_serializer_class(self):
         return PriseMobileSerializer
 
+    @transaction.atomic
     def perform_create(self, serializer):
         d = serializer.validated_data
-        d.pop('cloturer_tournee', None)       # réservé au web (droit de clôture)
+        # Dernière prise de la tournée : le chauffeur la clôture lui-même (KM retour = compteur
+        # de la prise), sans le droit « Clôturer une tournée » exigé sur le web.
+        cloturer = d.pop('cloturer_tournee', False)
+        commentaire = d.pop('commentaire_tournee', '')
         prix = PrixCarburant.en_vigueur(d['vehicule'].type_carburant, d['date_plein'])
         if prix is None:
             raise ValidationError({'prix_litre': (
@@ -343,6 +348,13 @@ class MesPrisesViewSet(MesSaisiesMixin, PleinViewSet):
             PleinsCarburant.objects.filter(pk=plein.pk).update(
                 lecture_photos=plein.lecture_photos, controles_photos=plein.controles_photos)
             controles_photos.alerter(plein)
+        if cloturer and plein.type_mouvement == TypeMouvement.CODE_TOURNEE:
+            plein.refresh_from_db()
+            te = plein.tournee_effectuee
+            if te and te.statut == te.Statut.EN_COURS:
+                tournees.cloturer(te, self.request.user, commentaire=commentaire.strip(),
+                                  verifier_droit=False)
+            serializer.instance = PleinsCarburant.objects.get(pk=plein.pk)
 
 
 # ── Sinistres : déclaration avec photos et documents ─────────────────────

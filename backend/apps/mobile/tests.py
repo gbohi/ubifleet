@@ -12,9 +12,10 @@ from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from apps.alertes.models import Alerte
-from apps.carburant.models import PleinsCarburant, PrixCarburant
+from apps.carburant.models import PleinsCarburant, PrixCarburant, TourneeEffectuee
 from apps.chauffeurs.models import Chauffeur
 from apps.controle.models import ElementControle, FicheControle
+from apps.parametrage.models import Tournee
 from apps.core.testing import UtilisateursMixin
 from apps.entretien.models import Intervention
 from apps.sinistres.models import Sinistre
@@ -167,6 +168,34 @@ class ApiMobileTests(UtilisateursMixin, APITestCase):
             'heure_plein': '09:00', 'volume_litres': '20', 'kilometrage_releve': 100})
         self.assertEqual(r.status_code, 400)
         self.assertIn('prix_litre', r.data)
+
+    def test_derniere_prise_le_chauffeur_cloture_sa_tournee(self):
+        t = Tournee.objects.create(code='05A', libelle='Yopougon nord', agence=self.agence_a)
+
+        def prise(km, heure, **extra):
+            return self.client.post(URL + 'prises/', {
+                'vehicule': str(self.v.id), 'type_mouvement': 'tournee', 'tournee': str(t.id),
+                'date_plein': str(self.aujourdhui), 'heure_plein': heure, 'volume_litres': '20',
+                'kilometrage_releve': km, **extra}, format='multipart')
+
+        r = prise(1100, '08:00')
+        self.assertEqual((r.status_code, r.data['tournee_effectuee_statut']), (201, 'en_cours'), r.data)
+        # Le chauffeur n'a pas le droit de clôturer sur le web, mais clôture à sa dernière prise
+        r = prise(1250, '15:30', cloturer_tournee='true', commentaire_tournee='Route barrée')
+        self.assertEqual((r.status_code, r.data['tournee_effectuee_statut']), (201, 'cloturee'), r.data)
+        te = TourneeEffectuee.objects.get(tournee=t)
+        self.assertEqual((te.km_retour, te.commentaire, te.cloturee_par), (1250, 'Route barrée', self.chauffeur))
+        self.assertEqual(PleinsCarburant.objects.filter(tournee_effectuee=te).count(), 2)
+        # Prise suivante : nouvelle tournée
+        r = prise(1300, '17:00')
+        self.assertEqual((r.status_code, r.data['tournee_effectuee_statut']), (201, 'en_cours'))
+        self.assertEqual(TourneeEffectuee.objects.filter(tournee=t).count(), 2)
+        # Sans effet hors tournée
+        r = self.client.post(URL + 'prises/', {
+            'vehicule': str(self.v2.id), 'type_mouvement': 'course', 'date_plein': str(self.aujourdhui),
+            'heure_plein': '18:00', 'volume_litres': '10', 'kilometrage_releve': 10,
+            'cloturer_tournee': 'true'}, format='multipart')
+        self.assertEqual((r.status_code, r.data['tournee_effectuee']), (201, None))
 
     def test_prise_lue_sur_photos_ecarts_et_alerte(self):
         lecture = {

@@ -132,6 +132,8 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
   String? _photoCompteur;
   final _numero = TextEditingController();
   bool _envoi = false;
+  bool _cloturer = false;
+  final _commentaireTournee = TextEditingController();
 
   // Lecture des photos : ce qui a été lu, et les champs remplis par la lecture
   LectureTicket? _lectureTicket;
@@ -160,6 +162,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
     _km.dispose();
     _litres.dispose();
     _numero.dispose();
+    _commentaireTournee.dispose();
     _notes.dispose();
     super.dispose();
   }
@@ -170,6 +173,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
       _contexte = null;
       _contexteEnCours = true;
       _tournee = null;
+      _cloturer = false;
     });
     final c = await chargerContexte(context, v);
     if (!mounted || _vehicule != v) return;
@@ -326,10 +330,16 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
         'bon_carburant': _numero.text.trim(),
         'lecture_photos': _lectureJson,
         'notes': _notes.text.trim(),
+        if (_cloturer && _type == 'tournee') ...{
+          'cloturer_tournee': 'true',
+          'commentaire_tournee': _commentaireTournee.text.trim(),
+        },
       }, fichiersUniques: {'photo_bon': ?_ticket, 'photo_tableau_bord': ?_photoCompteur},
         titre: _vehicule!.immatriculation,
         detail: 'Prise de carburant · ${litres(_volume)} · ${jourHeure(_quand)}',
-        succes: 'Prise de carburant enregistrée');
+        succes: _cloturer && _type == 'tournee'
+            ? 'Prise de carburant enregistrée, tournée clôturée'
+            : 'Prise de carburant enregistrée');
     if (!mounted) return;
     setState(() => _envoi = false);
     if (ok) Navigator.pop(context, true);
@@ -398,6 +408,24 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
                     detail: (t) => t.libelle);
                 if (t != null) setState(() => _tournee = t);
               },
+            ),
+          ],
+        ],
+        if (_type == 'tournee') ...[
+          const SizedBox(height: 12),
+          _DernierePrise(
+            valeur: _cloturer,
+            onChanged: (v) => setState(() => _cloturer = v),
+          ),
+          if (_cloturer) ...[
+            const Aide("La tournée sera clôturée avec le compteur de cette prise comme KM retour. "
+                "La prochaine prise ouvrira une nouvelle tournée.", icone: Icons.info_outline_rounded),
+            const Libelle('Commentaire de la tournée', facultatif: true),
+            TextField(
+              controller: _commentaireTournee,
+              minLines: 2,
+              maxLines: 4,
+              decoration: const InputDecoration(hintText: "Ex. route barrée, détour par Abobo"),
             ),
           ],
         ],
@@ -651,5 +679,33 @@ class _AVerifier extends StatelessWidget {
           const Text('Vous pouvez enregistrer : le gestionnaire sera prévenu.',
               style: TextStyle(fontSize: 12.5, color: AppColors.orangeTexte)),
         ]),
+      );
+}
+
+
+/// Case « Dernière prise de cette tournée » : le chauffeur clôture sa tournée
+class _DernierePrise extends StatelessWidget {
+  const _DernierePrise({required this.valeur, required this.onChanged});
+  final bool valeur;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Material(
+        color: valeur ? AppColors.marineClair : AppColors.carte,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: valeur ? AppColors.marine : AppColors.bordure),
+        ),
+        child: SwitchListTile(
+          value: valeur,
+          onChanged: onChanged,
+          activeThumbColor: AppColors.marine,
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+          secondary: const Icon(Icons.flag_rounded, color: AppColors.marine),
+          title: const Text('Dernière prise de cette tournée',
+              style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.texte)),
+          subtitle: const Text('Clôturer la tournée à l\'enregistrement',
+              style: TextStyle(color: AppColors.texteSecondaire)),
+        ),
       );
 }

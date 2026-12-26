@@ -132,13 +132,15 @@ def actualiser_par_id(pk):
 
 
 @transaction.atomic
-def cloturer(te, user, km_retour=None, date_fin=None, heure_fin=None, commentaire=''):
+def cloturer(te, user, km_retour=None, date_fin=None, heure_fin=None, commentaire='', verifier_droit=True):
+    """verifier_droit=False : clôture par le chauffeur à sa dernière prise (application mobile)."""
     from apps.parametrage.fenetre_saisie import RELEVES, fenetre
     from apps.parametrage.models import TypeMouvement
     from apps.vehicules.kilometrage import controler_km, recalculer_kilometrage
     from apps.vehicules.models import ReleveKilometrage
 
-    exiger_droit(user, ACTION_CLOTURER, 'clôturer')
+    if verifier_droit:
+        exiger_droit(user, ACTION_CLOTURER, 'clôturer')
     if te.statut != te.Statut.EN_COURS:
         raise serializers.ValidationError({'detail': "Cette tournée n'est pas en cours."})
     derniere = prises_ordonnees(te)[-1]

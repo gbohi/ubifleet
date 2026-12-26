@@ -139,6 +139,7 @@ void main() {
     await toucher(tester, find.text('Tableau de bord'));
     expect(find.text('${litres(33.93)} · ${fcfa(30707)} · 24/12/2026 11:12'), findsOneWidget);
     expect(find.text(km(158949)), findsOneWidget);
+    await atteindre(tester, find.text('Lu sur la photo : vérifiez.'));
     expect(find.text('Lu sur la photo : vérifiez.'), findsWidgets);
     // Incohérences signalées, sans bloquer
     await tester.scrollUntilVisible(find.text('À vérifier'), 200, scrollable: find.byType(Scrollable).first);
@@ -166,6 +167,31 @@ void main() {
     await ouvrir(tester, const PriseSaisieScreen());
     expect(find.textContaining('Tournée 05A · YOP en cours'), findsOneWidget);
     expect(find.text('Course'), findsNothing);
+
+    // Dernière prise : le chauffeur clôture la tournée
+    expect(find.text('Clôturer la tournée à l\'enregistrement'), findsOneWidget);
+    await toucher(tester, find.text('Dernière prise de cette tournée'));
+    expect(find.textContaining('compteur de cette prise comme KM retour'), findsOneWidget);
+    Future<void> saisir(String indication, String texte) async {
+      final f = find.widgetWithText(TextField, indication);
+      await atteindre(tester, f);
+      await tester.enterText(f, texte);
+    }
+    await saisir('Ex. route barrée, détour par Abobo', 'Route barrée');
+    await saisir('Dernier : ${nombre(128450)}', '128600');
+    await saisir('Ex. 30', '20');
+    await toucher(tester, find.text('Enregistrer la prise'));
+    final c = service.envois.single.champs;
+    expect((c['type_mouvement'], c['tournee'], c['cloturer_tournee'], c['commentaire_tournee']),
+        ('tournee', '5', 'true', 'Route barrée'));
+  });
+
+  testWidgets('prise hors tournée : pas de case « Dernière prise »', (tester) async {
+    await ouvrir(tester, const PriseSaisieScreen());
+    await toucher(tester, find.text('Course'));
+    expect(find.text('Dernière prise de cette tournée'), findsNothing);
+    await toucher(tester, find.text('Tournée'));
+    expect(find.text('Dernière prise de cette tournée'), findsOneWidget);
   });
 
   testWidgets('relevé : alerte si le compteur recule, tournée obligatoire', (tester) async {
