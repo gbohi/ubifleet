@@ -16,6 +16,7 @@ import '../../shared/models/mobile.dart';
 import '../../shared/providers/donnees_provider.dart';
 import '../../shared/theme/app_theme.dart';
 import '../../shared/widgets/detail_saisie.dart';
+import '../../shared/widgets/etapes.dart';
 import '../../shared/widgets/formulaire.dart';
 import '../../shared/widgets/liste_saisies.dart';
 
@@ -407,10 +408,10 @@ class _ControleSaisieScreenState extends State<ControleSaisieScreen> {
           title: const Text('Contrôle véhicule'),
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(44),
-            child: _Progression(etape: _etape, nbEtapes: nbEtapes, titre: titreEtape),
+            child: ProgressionEtapes(etape: _etape, nbEtapes: nbEtapes, titre: titreEtape),
           ),
         ),
-        bottomNavigationBar: _BarreEtapes(
+        bottomNavigationBar: BarreEtapes(
           precedent: _etape > 0 ? _precedent : null,
           libelle: recap ? 'Valider le contrôle' : (_etape == nbEtapes - 2 ? 'Voir le récapitulatif' : 'Suivant'),
           enCours: _envoi,
@@ -608,101 +609,6 @@ class _ControleSaisieScreenState extends State<ControleSaisieScreen> {
       ],
     );
   }
-}
-
-/// Barre d'étapes sous le titre : segments + nom de l'étape.
-class _Progression extends StatelessWidget {
-  final int etape;
-  final int nbEtapes;
-  final String titre;
-  const _Progression({required this.etape, required this.nbEtapes, required this.titre});
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            for (var i = 0; i < nbEtapes; i++)
-              Expanded(
-                child: Container(
-                  height: 5,
-                  margin: EdgeInsets.only(right: i < nbEtapes - 1 ? 4 : 0),
-                  decoration: BoxDecoration(
-                    color: i <= etape ? AppColors.vert : AppColors.bordure,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Text(
-          titre,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.texteSecondaire),
-        ),
-      ],
-    ),
-  );
-}
-
-/// Boutons du bas : Précédent / Suivant (ou Valider).
-class _BarreEtapes extends StatelessWidget {
-  final VoidCallback? precedent;
-  final String libelle;
-  final bool enCours;
-  final VoidCallback onPressed;
-  const _BarreEtapes({required this.precedent, required this.libelle, required this.enCours, required this.onPressed});
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-      child: Row(
-        children: [
-          if (precedent != null) ...[
-            SizedBox(
-              width: 56,
-              height: 56,
-              child: OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-                onPressed: enCours ? null : precedent,
-                child: const Icon(Icons.arrow_back_rounded, semanticLabel: 'Étape précédente'),
-              ),
-            ),
-            const SizedBox(width: 10),
-          ],
-          Expanded(
-            child: SizedBox(
-              height: 56,
-              child: FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.vert,
-                  minimumSize: const Size.fromHeight(56),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-                ),
-                onPressed: enCours ? null : onPressed,
-                child: enCours
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                      )
-                    : Text(libelle),
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
 }
 
 /// Ligne du récapitulatif : catégorie, avancement, anomalies ; touche = y revenir.

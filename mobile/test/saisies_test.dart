@@ -90,25 +90,48 @@ void main() {
     horsLigne.definirPourTest();
   });
 
-  testWidgets('prise de carburant : prix imposé, montant calculé, rien de prix envoyé', (tester) async {
-    await ouvrir(tester, const PriseSaisieScreen());
-    expect(find.text('4521 JK 01'), findsOneWidget); // véhicule habituel
-    await tester.scrollUntilVisible(find.text(fcfa(700)), 200, scrollable: find.byType(Scrollable).first);
-    expect(find.text(fcfa(700)), findsOneWidget); // prix grisé
-
-    await tester.enterText(find.widgetWithText(TextField, 'Dernier : ${nombre(128450)}'), '128600');
-    await tester.enterText(find.widgetWithText(TextField, 'Ex. 30'), '20');
+  Future<void> saisir(WidgetTester tester, String indication, String texte) async {
+    final f = find.widgetWithText(TextField, indication);
+    await atteindre(tester, f);
+    await tester.enterText(f, texte);
     await tester.pump();
-    await tester.scrollUntilVisible(find.text('Montant payé'), 200, scrollable: find.byType(Scrollable).first);
-    expect(find.text(fcfa(14000)), findsOneWidget);
+  }
 
+  testWidgets('prise de carburant : 3 étapes, prix imposé, montant calculé, rien de prix envoyé', (tester) async {
+    await ouvrir(tester, const PriseSaisieScreen());
+    // Étape 1 : véhicule et photos (facultatives)
+    expect(find.text('Étape 1 sur 3 · Photos'), findsOneWidget);
+    expect(find.text('4521 JK 01'), findsOneWidget); // véhicule habituel
+    await toucher(tester, find.text('Continuer sans photo'));
+
+    // Étape 2 : la prise
+    expect(find.text('Étape 2 sur 3 · La prise'), findsOneWidget);
+    await atteindre(tester, find.text(fcfa(700)));
+    expect(find.text(fcfa(700)), findsOneWidget); // prix grisé
+    await saisir(tester, 'Dernier : ${nombre(128450)}', '128600');
+    await saisir(tester, 'Ex. 30', '20');
+    await atteindre(tester, find.text('Montant payé'));
+    expect(find.text(fcfa(14000)), findsOneWidget);
     await toucher(tester, find.text('Espèces'));
-    // « Tournée » choisi par défaut : la tournée est exigée
-    await toucher(tester, find.text('Enregistrer la prise'));
+    // « Tournée » choisi par défaut : la tournée est exigée avant le récapitulatif
+    await toucher(tester, find.text('Voir le récapitulatif'));
     expect(find.text('Choisissez la tournée.'), findsOneWidget);
+    expect(find.text('Étape 2 sur 3 · La prise'), findsOneWidget);
+    await toucher(tester, find.text('Course'));
+    await toucher(tester, find.text('Voir le récapitulatif'));
+
+    // Étape 3 : récapitulatif, retour possible sur une ligne
+    expect(find.text('Étape 3 sur 3 · Récapitulatif'), findsOneWidget);
+    expect(find.text(fcfa(14000)), findsOneWidget);
+    expect(find.text('Espèces'), findsOneWidget);
+    expect(find.text(km(128600)), findsOneWidget);
+    expect(find.text('aucune'), findsOneWidget); // photos
+    expect(find.text('À vérifier'), findsNothing);
+    await toucher(tester, find.text(km(128600)));
+    expect(find.text('Étape 2 sur 3 · La prise'), findsOneWidget);
+    await toucher(tester, find.text('Voir le récapitulatif'));
     expect(service.envois, isEmpty);
 
-    await toucher(tester, find.text('Course'));
     await toucher(tester, find.text('Enregistrer la prise'));
     expect(service.envois, hasLength(1));
     final c = service.envois.single.champs;
@@ -118,6 +141,17 @@ void main() {
     expect(c['type_mouvement'], 'course');
     expect(c.containsKey('prix_litre'), isFalse);
     expect(find.text('ouvrir'), findsOneWidget); // écran refermé
+  });
+
+  testWidgets('prise de carburant : retour arrière d\'une étape sans rien perdre', (tester) async {
+    await ouvrir(tester, const PriseSaisieScreen());
+    await toucher(tester, find.text('Continuer sans photo'));
+    await saisir(tester, 'Ex. 30', '20');
+    await toucher(tester, find.bySemanticsLabel('Étape précédente'));
+    expect(find.text('Étape 1 sur 3 · Photos'), findsOneWidget);
+    await toucher(tester, find.text('Continuer sans photo'));
+    await atteindre(tester, find.text('Montant payé'));
+    expect(find.text(fcfa(14000)), findsOneWidget);
   });
 
   testWidgets('prise de carburant : ticket et compteur lus sur les photos', (tester) async {
@@ -139,15 +173,20 @@ void main() {
     await toucher(tester, find.text('Tableau de bord'));
     expect(find.text('${litres(33.93)} · ${fcfa(30707)} · 24/12/2026 11:12'), findsOneWidget);
     expect(find.text(km(158949)), findsOneWidget);
-    await atteindre(tester, find.text('Lu sur la photo : vérifiez.'));
+    await toucher(tester, find.text('Suivant'));
+
+    // Champs remplis par la lecture
     expect(find.text('Lu sur la photo : vérifiez.'), findsWidgets);
-    // Incohérences signalées, sans bloquer
-    await tester.scrollUntilVisible(find.text('À vérifier'), 200, scrollable: find.byType(Scrollable).first);
+    await toucher(tester, find.text('Course'));
+    await toucher(tester, find.text('Voir le récapitulatif'));
+
+    // Incohérences en tête du récapitulatif, sans bloquer
+    expect(find.text('À vérifier'), findsOneWidget);
     expect(find.textContaining("de l'essence, mais ce véhicule roule au gasoil"), findsOneWidget);
     expect(find.textContaining('AA 565 SX'), findsOneWidget);
     expect(find.textContaining('${fcfa(905)} le litre'), findsOneWidget);
+    expect(find.text('ticket et tableau de bord'), findsOneWidget);
 
-    await toucher(tester, find.text('Course'));
     await toucher(tester, find.text('Enregistrer la prise'));
     final e = service.envois.single;
     expect(e.champs['volume_litres'], '33.93');
@@ -162,9 +201,10 @@ void main() {
     expect(e.fichiersUniques.keys, unorderedEquals(['photo_bon', 'photo_tableau_bord']));
   });
 
-  testWidgets('prise de carburant en tournée : type imposé, tournée rattachée', (tester) async {
+  testWidgets('prise de carburant en tournée : type imposé, dernière prise, tournée clôturée', (tester) async {
     service.tourneeEnCours = const TourneeEnCours(numero: 'T-1', tournee: 5, code: '05A', agenceCode: 'YOP');
     await ouvrir(tester, const PriseSaisieScreen());
+    await toucher(tester, find.text('Continuer sans photo'));
     expect(find.textContaining('Tournée 05A · YOP en cours'), findsOneWidget);
     expect(find.text('Course'), findsNothing);
 
@@ -172,14 +212,11 @@ void main() {
     expect(find.text('Clôturer la tournée à l\'enregistrement'), findsOneWidget);
     await toucher(tester, find.text('Dernière prise de cette tournée'));
     expect(find.textContaining('compteur de cette prise comme KM retour'), findsOneWidget);
-    Future<void> saisir(String indication, String texte) async {
-      final f = find.widgetWithText(TextField, indication);
-      await atteindre(tester, f);
-      await tester.enterText(f, texte);
-    }
-    await saisir('Ex. route barrée, détour par Abobo', 'Route barrée');
-    await saisir('Dernier : ${nombre(128450)}', '128600');
-    await saisir('Ex. 30', '20');
+    await saisir(tester, 'Ex. route barrée, détour par Abobo', 'Route barrée');
+    await saisir(tester, 'Dernier : ${nombre(128450)}', '128600');
+    await saisir(tester, 'Ex. 30', '20');
+    await toucher(tester, find.text('Voir le récapitulatif'));
+    expect(find.text('Dernière prise : la tournée sera clôturée'), findsOneWidget);
     await toucher(tester, find.text('Enregistrer la prise'));
     final c = service.envois.single.champs;
     expect((c['type_mouvement'], c['tournee'], c['cloturer_tournee'], c['commentaire_tournee']),
@@ -188,6 +225,7 @@ void main() {
 
   testWidgets('prise hors tournée : pas de case « Dernière prise »', (tester) async {
     await ouvrir(tester, const PriseSaisieScreen());
+    await toucher(tester, find.text('Continuer sans photo'));
     await toucher(tester, find.text('Course'));
     expect(find.text('Dernière prise de cette tournée'), findsNothing);
     await toucher(tester, find.text('Tournée'));

@@ -94,8 +94,9 @@ Le réglage arrive avec `/mobile/accueil/` (`config`) et reste sur le téléphon
 
 ## Lecture des photos (carburant)
 
-Sur l'écran « Nouvelle prise de carburant », le chauffeur photographie le
-**ticket** et le **tableau de bord**. Le texte est reconnu **sur le téléphone**
+L'écran « Nouvelle prise de carburant » se fait en 3 étapes : **photos**
+(facultatives), **la prise**, **récapitulatif** (points « À vérifier » en tête).
+Le chauffeur photographie le **ticket** et le **tableau de bord**. Le texte est reconnu **sur le téléphone**
 (Google ML Kit, `google_mlkit_text_recognition`) : rien n'est envoyé ailleurs,
 et cela fonctionne sans réseau.
 

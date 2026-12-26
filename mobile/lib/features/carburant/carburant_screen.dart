@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/lecture/lecture_photos.dart';
 import '../../core/services/lecture_texte.dart';
 import '../../core/format.dart';
@@ -16,6 +17,7 @@ import '../../shared/models/mobile.dart';
 import '../../shared/providers/donnees_provider.dart';
 import '../../shared/theme/app_theme.dart';
 import '../../shared/widgets/detail_saisie.dart';
+import '../../shared/widgets/etapes.dart';
 import '../../shared/widgets/formulaire.dart';
 import '../../shared/widgets/liste_saisies.dart';
 
@@ -26,39 +28,43 @@ class CarburantScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListeSaisies(
-        saisie: Saisie.prises,
-        titre: 'Mes prises de carburant',
-        sousTitre: 'Litres, montant et ticket de chaque prise',
-        iconeVide: Icons.local_gas_station_rounded,
-        messageVide: 'Aucune prise de carburant pour le moment.',
-        libelleNouveau: 'Nouvelle prise',
+    saisie: Saisie.prises,
+    titre: 'Mes prises de carburant',
+    sousTitre: 'Litres, montant et ticket de chaque prise',
+    iconeVide: Icons.local_gas_station_rounded,
+    messageVide: 'Aucune prise de carburant pour le moment.',
+    libelleNouveau: 'Nouvelle prise',
+    couleur: AppColors.vert,
+    nouveau: (ctx) => ouvrirSaisie(ctx, const PriseSaisieScreen()),
+    detail: _detail,
+    element: (_, e) {
+      final quand = lireDateHeure(e['date_plein'], e['heure_plein']);
+      final details = [
+        e['type_display'],
+        if (e['tournee_code'] != null) e['tournee_code'],
+        if (e['station_nom'] != null) e['station_nom'],
+      ].whereType<Object>().join(' · ');
+      final statut = '${e['statut_validation'] ?? ''}';
+      return CarteSaisie(
+        icone: Icons.local_gas_station_rounded,
         couleur: AppColors.vert,
-        nouveau: (ctx) => ouvrirSaisie(ctx, const PriseSaisieScreen()),
-        detail: _detail,
-        element: (_, e) {
-          final quand = lireDateHeure(e['date_plein'], e['heure_plein']);
-          final details = [
-            e['type_display'],
-            if (e['tournee_code'] != null) e['tournee_code'],
-            if (e['station_nom'] != null) e['station_nom'],
-          ].whereType<Object>().join(' · ');
-          final statut = '${e['statut_validation'] ?? ''}';
-          return CarteSaisie(
-            icone: Icons.local_gas_station_rounded,
-            couleur: AppColors.vert,
-            fond: AppColors.vertClair,
-            titre: '${e['vehicule_immat'] ?? ''}',
-            sousTitre: '${jourHeure(quand)}\n$details',
-            valeur: litres(lireNombre(e['volume_litres'])),
-            etiquette: Wrap(spacing: 6, runSpacing: 6, children: [
-              Etiquette.ton(fcfa(lireNombre(e['montant_fcfa'])), 'gris'),
-              if (e['mode_paiement_display'] != null) Etiquette.ton('${e['mode_paiement_display']}', 'gris'),
-              if (statut.isNotEmpty && statut != 'valide')
-                Etiquette.ton('${e['statut_display'] ?? statut}', _tonsStatut[statut] ?? 'gris'),
-            ]),
-          );
-        },
+        fond: AppColors.vertClair,
+        titre: '${e['vehicule_immat'] ?? ''}',
+        sousTitre: '${jourHeure(quand)}\n$details',
+        valeur: litres(lireNombre(e['volume_litres'])),
+        etiquette: Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            Etiquette.ton(fcfa(lireNombre(e['montant_fcfa'])), 'gris'),
+            if (e['mode_paiement_display'] != null) Etiquette.ton('${e['mode_paiement_display']}', 'gris'),
+            if (statut.isNotEmpty && statut != 'valide')
+              Etiquette.ton('${e['statut_display'] ?? statut}', _tonsStatut[statut] ?? 'gris'),
+          ],
+        ),
       );
+    },
+  );
 }
 
 List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
@@ -80,33 +86,44 @@ List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
         if (e['saisie_hors_delai'] == true) Etiquette.ton('Saisi hors délai', 'orange'),
       ],
     ),
-    BlocDetail(titre: 'Prise', lignes: [
-      ('Date et heure', quand == null ? null : '${dateCourte(quand)} à ${heure(quand)}'),
-      ('Mouvement', e['type_display']),
-      ('Tournée', tournee),
-      ('N° de tournée', e['tournee_effectuee_numero']),
-      ('Station', e['station_nom']),
-      ('Compteur', km(lireNombre(e['kilometrage_releve']))),
-      ('Compteur au départ', km(lireNombre(e['kilometrage_depart']))),
-      ('Consommation', conso == null ? null : '${nombre(conso)} L/100 km'),
-    ]),
-    BlocDetail(titre: 'Paiement', lignes: [
-      ('Volume', litres(lireNombre(e['volume_litres']))),
-      ('Prix du litre', prix == null ? null : '${fcfa(prix)}/L'),
-      ('Montant', fcfa(lireNombre(e['montant_fcfa']))),
-      ('Mode de paiement', e['mode_paiement_display']),
-      ('N° du bon', e['bon_carburant']),
-    ]),
-    BlocDetail(titre: 'Vérification', lignes: [
-      ('Statut', e['statut_display']),
-      ('Motif', e['motif_anomalie']),
-      ('Vérifiée le', jourHeure(lireDate(e['date_validation']))),
-      ('Remarques', e['notes']),
-    ]),
-    PhotosDetail(photos: [
-      PhotoDetail.depuis(e['photo_bon'], 'Ticket / bon'),
-      PhotoDetail.depuis(e['photo_tableau_bord'], 'Tableau de bord'),
-    ]),
+    BlocDetail(
+      titre: 'Prise',
+      lignes: [
+        ('Date et heure', quand == null ? null : '${dateCourte(quand)} à ${heure(quand)}'),
+        ('Mouvement', e['type_display']),
+        ('Tournée', tournee),
+        ('N° de tournée', e['tournee_effectuee_numero']),
+        ('Station', e['station_nom']),
+        ('Compteur', km(lireNombre(e['kilometrage_releve']))),
+        ('Compteur au départ', km(lireNombre(e['kilometrage_depart']))),
+        ('Consommation', conso == null ? null : '${nombre(conso)} L/100 km'),
+      ],
+    ),
+    BlocDetail(
+      titre: 'Paiement',
+      lignes: [
+        ('Volume', litres(lireNombre(e['volume_litres']))),
+        ('Prix du litre', prix == null ? null : '${fcfa(prix)}/L'),
+        ('Montant', fcfa(lireNombre(e['montant_fcfa']))),
+        ('Mode de paiement', e['mode_paiement_display']),
+        ('N° du bon', e['bon_carburant']),
+      ],
+    ),
+    BlocDetail(
+      titre: 'Vérification',
+      lignes: [
+        ('Statut', e['statut_display']),
+        ('Motif', e['motif_anomalie']),
+        ('Vérifiée le', jourHeure(lireDate(e['date_validation']))),
+        ('Remarques', e['notes']),
+      ],
+    ),
+    PhotosDetail(
+      photos: [
+        PhotoDetail.depuis(e['photo_bon'], 'Ticket / bon'),
+        PhotoDetail.depuis(e['photo_tableau_bord'], 'Tableau de bord'),
+      ],
+    ),
   ];
 }
 
@@ -132,6 +149,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
   String? _photoCompteur;
   final _numero = TextEditingController();
   bool _envoi = false;
+  int _etape = 0;
   bool _cloturer = false;
   final _commentaireTournee = TextEditingController();
 
@@ -214,7 +232,9 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
         _remplir('litres', texte, () => _litres.text = texte);
       }
       if (t.date != null) {
-        final d = t.avecHeure ? t.date! : DateTime(t.date!.year, t.date!.month, t.date!.day, _quand.hour, _quand.minute);
+        final d = t.avecHeure
+            ? t.date!
+            : DateTime(t.date!.year, t.date!.month, t.date!.day, _quand.hour, _quand.minute);
         _remplir('quand', d.toIso8601String(), () => _quand = d);
       }
       if (t.modePaiement != null) _remplir('paiement', t.modePaiement!, () => _paiement = t.modePaiement!);
@@ -317,7 +337,10 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
     ];
     if (erreurs.isNotEmpty) return afficherMessage(context, erreurs.first, erreur: true);
     setState(() => _envoi = true);
-    final ok = await envoyerSaisie(context, Saisie.prises, {
+    final ok = await envoyerSaisie(
+      context,
+      Saisie.prises,
+      {
         'vehicule': _vehicule!.id,
         'type_mouvement': _type,
         if (_type == 'tournee') 'tournee': te?.tournee ?? _tournee?.id,
@@ -334,15 +357,58 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
           'cloturer_tournee': 'true',
           'commentaire_tournee': _commentaireTournee.text.trim(),
         },
-      }, fichiersUniques: {'photo_bon': ?_ticket, 'photo_tableau_bord': ?_photoCompteur},
-        titre: _vehicule!.immatriculation,
-        detail: 'Prise de carburant · ${litres(_volume)} · ${jourHeure(_quand)}',
-        succes: _cloturer && _type == 'tournee'
-            ? 'Prise de carburant enregistrée, tournée clôturée'
-            : 'Prise de carburant enregistrée');
+      },
+      fichiersUniques: {'photo_bon': ?_ticket, 'photo_tableau_bord': ?_photoCompteur},
+      titre: _vehicule!.immatriculation,
+      detail: 'Prise de carburant · ${litres(_volume)} · ${jourHeure(_quand)}',
+      succes: _cloturer && _type == 'tournee'
+          ? 'Prise de carburant enregistrée, tournée clôturée'
+          : 'Prise de carburant enregistrée',
+    );
     if (!mounted) return;
     setState(() => _envoi = false);
     if (ok) Navigator.pop(context, true);
+  }
+
+  // ── Étapes : 0 photos, 1 prise, 2 récapitulatif ──────────────────────
+
+  static const _titresEtapes = ['Photos', 'La prise', 'Récapitulatif'];
+
+  List<String> get _erreursPrise {
+    final te = _contexte?.tourneeEnCours;
+    return [
+      if (_type == null) 'Choisissez le type de prise.',
+      if (_type == 'tournee' && te == null && _tournee == null) 'Choisissez la tournée.',
+      if (_kmSaisi == null) 'Indiquez le kilométrage du compteur.',
+      if (_volume == null || _volume! <= 0) 'Indiquez le nombre de litres.',
+      if (_contexte != null && _contexte!.prixLitre == null)
+        "Aucun prix du carburant n'est configuré pour ce véhicule : prévenez votre gestionnaire.",
+    ];
+  }
+
+  void _suivant() {
+    FocusScope.of(context).unfocus();
+    if (_etape == 0) {
+      if (_vehicule == null) return afficherMessage(context, 'Choisissez le véhicule.', erreur: true);
+      if (_lectureTicketEnCours || _lectureCompteurEnCours) {
+        return afficherMessage(context, 'Lecture des photos en cours, un instant…');
+      }
+    } else if (_etape == 1) {
+      final erreurs = _erreursPrise;
+      if (erreurs.isNotEmpty) return afficherMessage(context, erreurs.first, erreur: true);
+    }
+    setState(() => _etape++);
+  }
+
+  void _precedent() {
+    FocusScope.of(context).unfocus();
+    setState(() => _etape--);
+  }
+
+  String get _libelleSuivant {
+    if (_etape == 2) return 'Enregistrer la prise';
+    if (_etape == 1) return 'Voir le récapitulatif';
+    return _ticket == null && _photoCompteur == null ? 'Continuer sans photo' : 'Suivant';
   }
 
   @override
@@ -350,184 +416,325 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
     final ref = context.watch<DonneesProvider>().referentiels;
     final te = _contexte?.tourneeEnCours;
     final prix = _contexte?.prixLitre;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Nouvelle prise de carburant')),
-      bottomNavigationBar: BoutonEnvoi(libelle: 'Enregistrer la prise', enCours: _envoi, onPressed: _envoyer),
-      body: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-        const Libelle('Véhicule'),
-        ChampVehicule(valeur: _vehicule, onChanged: _changerVehicule),
-        if (_contexte?.horsLigne == true) const AvisHorsLigne(),
-        const Libelle('Photos'),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: _PhotoLue(
-              titre: 'Ticket',
-              icone: Icons.receipt_long_rounded,
-              chemin: _ticket,
-              enCours: _lectureTicketEnCours,
-              resume: _resumeTicket,
-              onChanged: _photoTicket,
-            ),
+    final Widget contenu = switch (_etape) {
+      0 => ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        children: [
+          const Libelle('Véhicule'),
+          ChampVehicule(valeur: _vehicule, onChanged: _changerVehicule),
+          if (_contexte?.horsLigne == true) const AvisHorsLigne(),
+          const Libelle('Photos'),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _PhotoLue(
+                  titre: 'Ticket',
+                  icone: Icons.receipt_long_rounded,
+                  chemin: _ticket,
+                  enCours: _lectureTicketEnCours,
+                  resume: _resumeTicket,
+                  onChanged: _photoTicket,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _PhotoLue(
+                  titre: 'Tableau de bord',
+                  icone: Icons.speed_rounded,
+                  chemin: _photoCompteur,
+                  enCours: _lectureCompteurEnCours,
+                  resume: _resumeCompteur,
+                  onChanged: _photoTableauBord,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: _PhotoLue(
-              titre: 'Tableau de bord',
-              icone: Icons.speed_rounded,
-              chemin: _photoCompteur,
-              enCours: _lectureCompteurEnCours,
-              resume: _resumeCompteur,
-              onChanged: _photoTableauBord,
-            ),
+          const Aide(
+            'Photographiez le ticket et le compteur : les champs de l\'étape suivante se remplissent '
+            'tout seuls. Sans photo, vous les saisirez vous-même.',
+            icone: Icons.auto_awesome_rounded,
           ),
-        ]),
-        const Aide('Photographiez le ticket et le compteur : les champs se remplissent tout seuls. Vérifiez-les.',
-            icone: Icons.auto_awesome_rounded),
-        if (te != null)
-          Aide('Tournée ${te.libelle} en cours : la prise lui est rattachée automatiquement.',
-              icone: Icons.route_rounded, couleur: AppColors.marine)
-        else ...[
-          const Libelle('Type de prise'),
-          Puces(
-            options: ref.typesPrise,
-            valeur: _type,
-            couleur: AppColors.vert,
-            onChanged: (t) => setState(() => _type = t),
-          ),
-          if (_type == 'tournee') ...[
-            const Libelle('Tournée'),
-            BoiteChamp(
+        ],
+      ),
+      1 => ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        children: [
+          if (te != null)
+            Aide(
+              'Tournée ${te.libelle} en cours : la prise lui est rattachée automatiquement.',
               icone: Icons.route_rounded,
-              texte: _tournee?.affichage,
-              indication: 'Choisir la tournée',
-              onTap: () async {
-                final t = await choisirDansListe<Tournee>(context,
+              couleur: AppColors.marine,
+            )
+          else ...[
+            const Libelle('Type de prise'),
+            Puces(
+              options: ref.typesPrise,
+              valeur: _type,
+              couleur: AppColors.vert,
+              onChanged: (t) => setState(() => _type = t),
+            ),
+            if (_type == 'tournee') ...[
+              const Libelle('Tournée'),
+              BoiteChamp(
+                icone: Icons.route_rounded,
+                texte: _tournee?.affichage,
+                indication: 'Choisir la tournée',
+                onTap: () async {
+                  final t = await choisirDansListe<Tournee>(
+                    context,
                     titre: 'Rechercher une tournée',
                     elements: ref.tournees,
                     libelle: (t) => t.affichage,
-                    detail: (t) => t.libelle);
-                if (t != null) setState(() => _tournee = t);
-              },
-            ),
+                    detail: (t) => t.libelle,
+                  );
+                  if (t != null) setState(() => _tournee = t);
+                },
+              ),
+            ],
           ],
-        ],
-        if (_type == 'tournee') ...[
-          const SizedBox(height: 12),
-          _DernierePrise(
-            valeur: _cloturer,
-            onChanged: (v) => setState(() => _cloturer = v),
-          ),
-          if (_cloturer) ...[
-            const Aide("La tournée sera clôturée avec le compteur de cette prise comme KM retour. "
-                "La prochaine prise ouvrira une nouvelle tournée.", icone: Icons.info_outline_rounded),
-            const Libelle('Commentaire de la tournée', facultatif: true),
-            TextField(
-              controller: _commentaireTournee,
-              minLines: 2,
-              maxLines: 4,
-              decoration: const InputDecoration(hintText: "Ex. route barrée, détour par Abobo"),
-            ),
-          ],
-        ],
-        ChampDateHeure(
-          valeur: _quand,
-          libelleDate: 'Date de la prise',
-          onChanged: (d) => setState(() => _quand = d),
-        ),
-        if (_lu('quand', _quand.toIso8601String())) const _LuSurLaPhoto(),
-        const Libelle('Compteur (km)'),
-        TextField(
-          controller: _km,
-          keyboardType: TextInputType.number,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-          decoration: InputDecoration(
-            hintText: _contexte == null ? 'Kilométrage' : 'Dernier : ${nombre(_contexte!.vehicule.kilometrage)}',
-            suffixText: 'km',
-          ),
-        ),
-        if (_lu('km', _km.text)) const _LuSurLaPhoto(),
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Libelle('Litres'),
+          if (_type == 'tournee') ...[
+            const SizedBox(height: 12),
+            _DernierePrise(valeur: _cloturer, onChanged: (v) => setState(() => _cloturer = v)),
+            if (_cloturer) ...[
+              const Aide(
+                "La tournée sera clôturée avec le compteur de cette prise comme KM retour. "
+                "La prochaine prise ouvrira une nouvelle tournée.",
+                icone: Icons.info_outline_rounded,
+              ),
+              const Libelle('Commentaire de la tournée', facultatif: true),
               TextField(
-                controller: _litres,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-                decoration: const InputDecoration(hintText: 'Ex. 30', suffixText: 'L'),
+                controller: _commentaireTournee,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(hintText: "Ex. route barrée, détour par Abobo"),
               ),
-            ]),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Libelle('Prix du litre'),
-              BoiteChamp(
-                icone: Icons.sell_outlined,
-                texte: prix == null ? (_contexteEnCours ? '…' : 'Non défini') : fcfa(prix),
-                indication: '',
-                verrouille: true,
-              ),
-            ]),
-          ),
-        ]),
-        if (_lu('litres', _litres.text)) const _LuSurLaPhoto(),
-        const Aide('Prix en vigueur, fixé par le parc.', icone: Icons.lock_outline_rounded),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(color: AppColors.vertClair, borderRadius: BorderRadius.circular(16)),
-          child: Row(children: [
-            const Text('Montant payé',
-                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.vertTexte)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(fcfa(_montant),
-                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.vertTexte)),
-              ),
+            ],
+          ],
+          ChampDateHeure(valeur: _quand, libelleDate: 'Date de la prise', onChanged: (d) => setState(() => _quand = d)),
+          if (_lu('quand', _quand.toIso8601String())) const _LuSurLaPhoto(),
+          const Libelle('Compteur (km)'),
+          TextField(
+            controller: _km,
+            keyboardType: TextInputType.number,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+            decoration: InputDecoration(
+              hintText: _contexte == null ? 'Kilométrage' : 'Dernier : ${nombre(_contexte!.vehicule.kilometrage)}',
+              suffixText: 'km',
             ),
-          ]),
+          ),
+          if (_lu('km', _km.text)) const _LuSurLaPhoto(),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Libelle('Litres'),
+                    TextField(
+                      controller: _litres,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                      decoration: const InputDecoration(hintText: 'Ex. 30', suffixText: 'L'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Libelle('Prix du litre'),
+                    BoiteChamp(
+                      icone: Icons.sell_outlined,
+                      texte: prix == null ? (_contexteEnCours ? '…' : 'Non défini') : fcfa(prix),
+                      indication: '',
+                      verrouille: true,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (_lu('litres', _litres.text)) const _LuSurLaPhoto(),
+          const Aide('Prix en vigueur, fixé par le parc.', icone: Icons.lock_outline_rounded),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(color: AppColors.vertClair, borderRadius: BorderRadius.circular(16)),
+            child: Row(
+              children: [
+                const Text(
+                  'Montant payé',
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.vertTexte),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      fcfa(_montant),
+                      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.vertTexte),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Libelle('Paiement'),
+          Puces(
+            options: _paiements,
+            valeur: _paiement,
+            couleur: AppColors.vert,
+            onChanged: (p) => setState(() => _paiement = p),
+          ),
+          if (_lu('paiement', _paiement)) const _LuSurLaPhoto(),
+          const Libelle('Station', facultatif: true),
+          BoiteChamp(
+            icone: Icons.place_outlined,
+            texte: _station?.nom,
+            indication: 'Choisir la station',
+            onTap: () async {
+              final s = await choisirDansListe<Station>(
+                context,
+                titre: 'Rechercher une station',
+                elements: ref.stations,
+                libelle: (s) => s.nom,
+                detail: (s) => s.ville,
+              );
+              if (s != null) setState(() => _station = s);
+            },
+          ),
+          if (_station != null && _lu('station', _station!.id)) const _LuSurLaPhoto(),
+          const Libelle('N° du ticket', facultatif: true),
+          TextField(
+            controller: _numero,
+            decoration: const InputDecoration(hintText: 'Numéro imprimé sur le ticket'),
+            onChanged: (_) => setState(() {}),
+          ),
+          if (_lu('numero', _numero.text)) const _LuSurLaPhoto(),
+          const Libelle('Commentaire', facultatif: true),
+          TextField(
+            controller: _notes,
+            maxLines: 3,
+            minLines: 2,
+            textCapitalization: TextCapitalization.sentences,
+            decoration: const InputDecoration(hintText: 'Ex. pompe en panne, prise partielle'),
+          ),
+        ],
+      ),
+      _ => _recapitulatif(te, prix),
+    };
+    return PopScope(
+      // Retour : étape précédente (jamais de saisie perdue d'un geste)
+      canPop: _etape == 0,
+      onPopInvokedWithResult: (aQuitte, _) {
+        if (!aQuitte && _etape > 0) _precedent();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Nouvelle prise de carburant'),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(44),
+            child: ProgressionEtapes(
+              etape: _etape,
+              nbEtapes: 3,
+              titre: 'Étape ${_etape + 1} sur 3 · ${_titresEtapes[_etape]}',
+            ),
+          ),
         ),
-        const Libelle('Paiement'),
-        Puces(
-          options: _paiements,
-          valeur: _paiement,
-          couleur: AppColors.vert,
-          onChanged: (p) => setState(() => _paiement = p),
+        bottomNavigationBar: BarreEtapes(
+          precedent: _etape > 0 ? _precedent : null,
+          libelle: _libelleSuivant,
+          enCours: _envoi,
+          onPressed: _etape == 2 ? _envoyer : _suivant,
         ),
-        if (_lu('paiement', _paiement)) const _LuSurLaPhoto(),
-        const Libelle('Station', facultatif: true),
-        BoiteChamp(
-          icone: Icons.place_outlined,
-          texte: _station?.nom,
-          indication: 'Choisir la station',
-          onTap: () async {
-            final s = await choisirDansListe<Station>(context,
-                titre: 'Rechercher une station', elements: ref.stations, libelle: (s) => s.nom, detail: (s) => s.ville);
-            if (s != null) setState(() => _station = s);
-          },
+        body: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: KeyedSubtree(key: ValueKey(_etape), child: contenu),
         ),
-        if (_station != null && _lu('station', _station!.id)) const _LuSurLaPhoto(),
-        const Libelle('N° du ticket', facultatif: true),
-        TextField(
-          controller: _numero,
-          decoration: const InputDecoration(hintText: 'Numéro imprimé sur le ticket'),
-          onChanged: (_) => setState(() {}),
+      ),
+    );
+  }
+
+  /// Dernière étape : tout ce qui part, points à vérifier en tête ; toucher une ligne = la corriger.
+  Widget _recapitulatif(TourneeEnCours? te, double? prix) {
+    final points = _aVerifier;
+    final tournee = te != null ? te.libelle : _tournee?.affichage;
+    final typeLibelle =
+        context
+            .read<DonneesProvider>()
+            .referentiels
+            .typesPrise
+            .where((t) => t.code == _type)
+            .map((t) => t.libelle)
+            .firstOrNull ??
+        '—';
+    final photos = [if (_ticket != null) 'ticket', if (_photoCompteur != null) 'tableau de bord'].join(' et ');
+    void corriger() => setState(() => _etape = 1);
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      children: [
+        if (points.isNotEmpty) _AVerifier(points),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          decoration: BoxDecoration(color: AppColors.vertClair, borderRadius: BorderRadius.circular(18)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Montant payé',
+                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.vertTexte),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                fcfa(_montant),
+                style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: AppColors.vertTexte),
+              ),
+              Text(
+                '${litres(_volume)} × ${fcfa(prix)} (prix du parc)',
+                style: const TextStyle(color: AppColors.vertTexte),
+              ),
+            ],
+          ),
         ),
-        if (_lu('numero', _numero.text)) const _LuSurLaPhoto(),
-        if (_aVerifier.isNotEmpty) _AVerifier(_aVerifier),
-        const Libelle('Commentaire', facultatif: true),
-        TextField(
-          controller: _notes,
-          maxLines: 3,
-          minLines: 2,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'Ex. pompe en panne, prise partielle'),
+        const SizedBox(height: 12),
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.carte,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.bordure),
+          ),
+          child: Column(
+            children: [
+              _LigneRecap('Véhicule', _vehicule?.immatriculation ?? '—', () => setState(() => _etape = 0)),
+              _LigneRecap('Type', tournee == null ? typeLibelle : '$typeLibelle · $tournee', corriger),
+              if (_cloturer && _type == 'tournee')
+                _LigneRecap('Tournée', 'Dernière prise : la tournée sera clôturée', corriger, important: true),
+              _LigneRecap('Date', '${dateCourte(_quand)} à ${heure(_quand)}', corriger),
+              _LigneRecap('Compteur', km(_kmSaisi), corriger),
+              _LigneRecap(
+                'Paiement',
+                _paiements.where((p) => p.code == _paiement).map((p) => p.libelle).firstOrNull ?? '—',
+                corriger,
+              ),
+              if (_station != null) _LigneRecap('Station', _station!.nom, corriger),
+              if (_numero.text.trim().isNotEmpty) _LigneRecap('N° du ticket', _numero.text.trim(), corriger),
+              _LigneRecap(
+                'Photos',
+                photos.isEmpty ? 'aucune' : photos,
+                () => setState(() => _etape = 0),
+                dernier: true,
+              ),
+            ],
+          ),
         ),
-      ]),
+        const Aide('Touchez une ligne pour la corriger.', icone: Icons.edit_outlined),
+      ],
     );
   }
 }
@@ -565,62 +772,86 @@ class _PhotoLue extends StatelessWidget {
               onTap: () => _prendre(context),
               child: SizedBox(
                 width: double.infinity,
-                height: 112,
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  Icon(icone, color: AppColors.vert, size: 30),
-                  const SizedBox(height: 6),
-                  Text(titre, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.vertTexte)),
-                  const Text('Photographier', style: TextStyle(fontSize: 12, color: AppColors.texteSecondaire)),
-                ]),
+                height: 150,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icone, color: AppColors.vert, size: 30),
+                    const SizedBox(height: 6),
+                    Text(
+                      titre,
+                      style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.vertTexte),
+                    ),
+                    const Text('Photographier', style: TextStyle(fontSize: 12, color: AppColors.texteSecondaire)),
+                  ],
+                ),
               ),
             ),
           )
         : ClipRRect(
             borderRadius: BorderRadius.circular(16),
             child: SizedBox(
-              height: 112,
-              child: Stack(fit: StackFit.expand, children: [
-                Image.file(File(chemin!), fit: BoxFit.cover),
-                if (enCours)
-                  Container(
-                    color: Colors.black45,
-                    alignment: Alignment.center,
-                    child: const Column(mainAxisSize: MainAxisSize.min, children: [
-                      SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white)),
-                      SizedBox(height: 6),
-                      Text('Lecture…', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
-                    ]),
+              height: 150,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.file(File(chemin!), fit: BoxFit.cover),
+                  if (enCours)
+                    Container(
+                      color: Colors.black45,
+                      alignment: Alignment.center,
+                      child: const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 22,
+                            height: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                          ),
+                          SizedBox(height: 6),
+                          Text(
+                            'Lecture…',
+                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Positioned(
+                    top: 6,
+                    right: 6,
+                    child: Row(
+                      children: [
+                        _Rond(Icons.refresh_rounded, 'Reprendre', () => _prendre(context)),
+                        const SizedBox(width: 6),
+                        _Rond(Icons.delete_outline_rounded, 'Retirer', () => onChanged(null)),
+                      ],
+                    ),
                   ),
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: Row(children: [
-                    _Rond(Icons.refresh_rounded, 'Reprendre', () => _prendre(context)),
-                    const SizedBox(width: 6),
-                    _Rond(Icons.delete_outline_rounded, 'Retirer', () => onChanged(null)),
-                  ]),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: Container(
-                    color: Colors.black54,
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    child: Text(titre, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      color: Colors.black54,
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      child: Text(titre, style: const TextStyle(color: Colors.white, fontSize: 12)),
+                    ),
                   ),
-                ),
-              ]),
+                ],
+              ),
             ),
           );
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      vignette,
-      if (resume != null && !enCours)
-        Padding(
-          padding: const EdgeInsets.only(top: 6, left: 2),
-          child: Text(resume!, style: const TextStyle(fontSize: 12.5, color: AppColors.texteSecondaire, height: 1.3)),
-        ),
-    ]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        vignette,
+        if (resume != null && !enCours)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 2),
+            child: Text(resume!, style: const TextStyle(fontSize: 12.5, color: AppColors.texteSecondaire, height: 1.3)),
+          ),
+      ],
+    );
   }
 }
 
@@ -632,17 +863,20 @@ class _Rond extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.black54,
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: Tooltip(
-            message: info,
-            child: Padding(padding: const EdgeInsets.all(6), child: Icon(icone, color: Colors.white, size: 18)),
-          ),
+    color: Colors.black54,
+    shape: const CircleBorder(),
+    child: InkWell(
+      customBorder: const CircleBorder(),
+      onTap: onTap,
+      child: Tooltip(
+        message: info,
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Icon(icone, color: Colors.white, size: 18),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Sous un champ rempli par la lecture d'une photo
@@ -660,28 +894,37 @@ class _AVerifier extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(top: 16),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(color: AppColors.orangeClair, borderRadius: BorderRadius.circular(16)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Row(children: [
+    margin: const EdgeInsets.only(top: 16),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(color: AppColors.orangeClair, borderRadius: BorderRadius.circular(16)),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Row(
+          children: [
             Icon(Icons.warning_amber_rounded, color: AppColors.orangeTexte, size: 20),
             SizedBox(width: 8),
-            Text('À vérifier', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.orangeTexte)),
-          ]),
-          const SizedBox(height: 6),
-          for (final p in points)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text('• $p', style: const TextStyle(fontSize: 13.5, color: AppColors.orangeTexte, height: 1.35)),
+            Text(
+              'À vérifier',
+              style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.orangeTexte),
             ),
-          const SizedBox(height: 6),
-          const Text('Vous pouvez enregistrer : le gestionnaire sera prévenu.',
-              style: TextStyle(fontSize: 12.5, color: AppColors.orangeTexte)),
-        ]),
-      );
+          ],
+        ),
+        const SizedBox(height: 6),
+        for (final p in points)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text('• $p', style: const TextStyle(fontSize: 13.5, color: AppColors.orangeTexte, height: 1.35)),
+          ),
+        const SizedBox(height: 6),
+        const Text(
+          'Vous pouvez enregistrer : le gestionnaire sera prévenu.',
+          style: TextStyle(fontSize: 12.5, color: AppColors.orangeTexte),
+        ),
+      ],
+    ),
+  );
 }
-
 
 /// Case « Dernière prise de cette tournée » : le chauffeur clôture sa tournée
 class _DernierePrise extends StatelessWidget {
@@ -691,21 +934,61 @@ class _DernierePrise extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: valeur ? AppColors.marineClair : AppColors.carte,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: valeur ? AppColors.marine : AppColors.bordure),
-        ),
-        child: SwitchListTile(
-          value: valeur,
-          onChanged: onChanged,
-          activeThumbColor: AppColors.marine,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-          secondary: const Icon(Icons.flag_rounded, color: AppColors.marine),
-          title: const Text('Dernière prise de cette tournée',
-              style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.texte)),
-          subtitle: const Text('Clôturer la tournée à l\'enregistrement',
-              style: TextStyle(color: AppColors.texteSecondaire)),
-        ),
-      );
+    color: valeur ? AppColors.marineClair : AppColors.carte,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(16),
+      side: BorderSide(color: valeur ? AppColors.marine : AppColors.bordure),
+    ),
+    child: SwitchListTile(
+      value: valeur,
+      onChanged: onChanged,
+      activeThumbColor: AppColors.marine,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      secondary: const Icon(Icons.flag_rounded, color: AppColors.marine),
+      title: const Text(
+        'Dernière prise de cette tournée',
+        style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.texte),
+      ),
+      subtitle: const Text(
+        'Clôturer la tournée à l\'enregistrement',
+        style: TextStyle(color: AppColors.texteSecondaire),
+      ),
+    ),
+  );
+}
+
+/// Ligne du récapitulatif : libellé, valeur ; toucher = revenir à l'étape
+class _LigneRecap extends StatelessWidget {
+  final String libelle;
+  final String valeur;
+  final VoidCallback onTap;
+  final bool important;
+  final bool dernier;
+  const _LigneRecap(this.libelle, this.valeur, this.onTap, {this.important = false, this.dernier = false});
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      decoration: BoxDecoration(
+        border: dernier ? null : const Border(bottom: BorderSide(color: AppColors.bordure)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 96,
+            child: Text(libelle, style: const TextStyle(color: AppColors.texteSecondaire)),
+          ),
+          Expanded(
+            child: Text(
+              valeur,
+              style: TextStyle(fontWeight: FontWeight.w700, color: important ? AppColors.marine : AppColors.texte),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
