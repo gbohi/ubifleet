@@ -296,6 +296,16 @@ void main() {
     expect((c['type_mouvement'], c['tournee'], c['kilometrage']), ('tournee', '5', '128536'));
   });
 
+  testWidgets('entretien : statut affiché avec le libellé du serveur (le même que sur le web)', (tester) async {
+    service.signalements = [
+      {'id': 'i1', 'statut': 'en_cours', 'statut_display': 'En cours', 'vehicule_immat': '1111 AB 01',
+       'zone_probleme_display': 'Freins', 'constate_le': '2026-12-20T08:00:00Z', 'description': 'Ça grince'},
+    ];
+    await ouvrir(tester, const EntretienScreen());
+    expect(find.text('En cours'), findsOneWidget);
+    expect(find.text('En réparation'), findsNothing);
+  });
+
   testWidgets('signalement : champs requis puis envoi', (tester) async {
     await ouvrir(tester, const SignalementScreen());
     await toucher(tester, find.text('Envoyer au gestionnaire'));
