@@ -147,9 +147,8 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
     super.initState();
     final donnees = context.read<DonneesProvider>();
     final types = donnees.referentiels.typesPrise;
-    // Hors tournée en cours, on propose d'abord un autre type que « Tournée »
-    final autres = types.where((t) => t.code != 'tournee');
-    _type = autres.isNotEmpty ? autres.first.code : (types.isEmpty ? null : types.first.code);
+    // « Tournée » par défaut (cas le plus fréquent), sinon le premier type proposé
+    _type = types.any((t) => t.code == 'tournee') ? 'tournee' : (types.isEmpty ? null : types.first.code);
     final v = donnees.vehiculeHabituel;
     if (v != null) _changerVehicule(v);
     _litres.addListener(() => setState(() {}));

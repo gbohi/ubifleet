@@ -103,6 +103,12 @@ void main() {
     expect(find.text(fcfa(14000)), findsOneWidget);
 
     await toucher(tester, find.text('Espèces'));
+    // « Tournée » choisi par défaut : la tournée est exigée
+    await toucher(tester, find.text('Enregistrer la prise'));
+    expect(find.text('Choisissez la tournée.'), findsOneWidget);
+    expect(service.envois, isEmpty);
+
+    await toucher(tester, find.text('Course'));
     await toucher(tester, find.text('Enregistrer la prise'));
     expect(service.envois, hasLength(1));
     final c = service.envois.single.champs;
@@ -140,6 +146,7 @@ void main() {
     expect(find.textContaining('AA 565 SX'), findsOneWidget);
     expect(find.textContaining('${fcfa(905)} le litre'), findsOneWidget);
 
+    await toucher(tester, find.text('Course'));
     await toucher(tester, find.text('Enregistrer la prise'));
     final e = service.envois.single;
     expect(e.champs['volume_litres'], '33.93');
