@@ -173,6 +173,10 @@ void main() {
     await toucher(tester, find.text('Tableau de bord'));
     expect(find.text('${litres(33.93)} · ${fcfa(30707)} · 24/12/2026 11:12'), findsOneWidget);
     expect(find.text(km(158949)), findsOneWidget);
+    // Plaque du tableau de bord : véhicule du parc choisi à la place du véhicule habituel
+    expect(find.text('AB 211 JL'), findsOneWidget);
+    expect(find.text('4521 JK 01'), findsNothing);
+    expect(find.text('Lu sur la photo : vérifiez.'), findsOneWidget);
     await toucher(tester, find.text('Suivant'));
 
     // Champs remplis par la lecture
@@ -189,6 +193,7 @@ void main() {
 
     await toucher(tester, find.text('Enregistrer la prise'));
     final e = service.envois.single;
+    expect(e.champs['vehicule'], 'v2');
     expect(e.champs['volume_litres'], '33.93');
     expect(e.champs['kilometrage_releve'], '158949');
     expect(e.champs['station'], 's2');
@@ -232,13 +237,51 @@ void main() {
     expect(find.text('Dernière prise de cette tournée'), findsOneWidget);
   });
 
+  testWidgets('relevé : compteur et véhicule lus sur la photo du tableau de bord', (tester) async {
+    addTearDown(() {
+      photoPourTest = null;
+      lecteurTexte = LecteurMlKit();
+    });
+    final dossier = Directory.systemTemp.createTempSync('photos');
+    addTearDown(() => dossier.deleteSync(recursive: true));
+    photoPourTest = () async => (File('${dossier.path}/tdb.png')..writeAsBytesSync(pngVide)).path;
+    lecteurTexte = FauxLecteur([tableauDeBord]);
+    await ouvrir(tester, const ReleveSaisieScreen());
+    expect(find.text('4521 JK 01'), findsOneWidget);
+
+    await toucher(tester, find.text('Tableau de bord'));
+    expect(find.text('${km(158949)} · plaque AB 211 JL'), findsOneWidget);
+    expect(find.text('AB 211 JL'), findsOneWidget); // véhicule choisi d'après la plaque
+    expect(find.text('Lu sur la photo : vérifiez.'), findsNWidgets(2)); // véhicule et compteur
+    expect(find.textContaining('+949 km'), findsOneWidget);
+    await toucher(tester, find.text('Enregistrer le relevé'));
+    final e = service.envois.single;
+    expect((e.champs['vehicule'], e.champs['kilometrage']), ('v2', '158949'));
+    expect(e.fichiersUniques.keys, ['photo_tableau_bord']);
+  });
+
+  testWidgets('relevé : plaque lue hors du parc, véhicule gardé et signalé', (tester) async {
+    addTearDown(() {
+      photoPourTest = null;
+      lecteurTexte = LecteurMlKit();
+    });
+    final dossier = Directory.systemTemp.createTempSync('photos');
+    addTearDown(() => dossier.deleteSync(recursive: true));
+    photoPourTest = () async => (File('${dossier.path}/tdb.png')..writeAsBytesSync(pngVide)).path;
+    lecteurTexte = FauxLecteur([
+      tableauDeBord.map((l) => l.replaceAll('AB211JL', 'ZZ999AA').replaceAll('AB 211 JL', 'ZZ 999 AA')).toList(),
+    ]);
+    await ouvrir(tester, const ReleveSaisieScreen());
+    await toucher(tester, find.text('Tableau de bord'));
+    expect(find.text('4521 JK 01'), findsOneWidget);
+    expect(find.textContaining('et non 4521 JK 01 : vérifiez le véhicule'), findsOneWidget);
+  });
+
   testWidgets('relevé : alerte si le compteur recule, tournée obligatoire', (tester) async {
     await ouvrir(tester, const ReleveSaisieScreen());
-    await tester.enterText(find.widgetWithText(TextField, 'Ex. 128 536'), '128000');
-    await tester.pump();
+    await saisir(tester, 'Ex. 128 536', '128000');
     expect(find.textContaining('Inférieur au dernier compteur'), findsOneWidget);
-    await tester.enterText(find.widgetWithText(TextField, 'Ex. 128 536'), '128536');
-    await tester.pump();
+    await saisir(tester, 'Ex. 128 536', '128536');
     expect(find.textContaining('+86 km'), findsOneWidget);
 
     await toucher(tester, find.text('Tournée'));

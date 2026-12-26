@@ -102,6 +102,12 @@ et cela fonctionne sans réseau.
 
 - Champs remplis : date et heure, litres, mode de paiement, n° du ticket,
   station (rapprochée de la liste du parc), compteur (nombre après « ODO »).
+- Véhicule : la plaque lue sur la photo du tableau de bord (à défaut,
+  l'immatriculation imprimée sur le ticket) choisit le véhicule du parc
+  correspondant. Plaque hors du parc : le véhicule saisi est gardé et
+  l'écart est signalé. Station lue mais absente de la liste : signalée.
+- Relevé km : la photo du tableau de bord remplit de même le compteur et
+  le véhicule.
   Ils restent modifiables ; le chauffeur valide toujours lui-même.
 - Avant l'envoi, un encadré « À vérifier » signale, sans bloquer : un produit
   différent du carburant du véhicule, une autre immatriculation, un compteur

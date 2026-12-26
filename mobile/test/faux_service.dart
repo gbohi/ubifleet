@@ -5,6 +5,8 @@ import 'package:ubifleet/core/services/mobile_service.dart';
 import 'package:ubifleet/shared/models/mobile.dart';
 
 const vehiculeTest = VehiculeCourt(id: 'v1', immatriculation: '4521 JK 01', kilometrage: 128450, typeCarburant: 'diesel');
+/// Véhicule dont la plaque figure sur la photo du tableau de bord d'exemple
+const vehiculePhoto = VehiculeCourt(id: 'v2', immatriculation: 'AB 211 JL', kilometrage: 158000, typeCarburant: 'diesel');
 
 class Envoi {
   final Saisie saisie;
@@ -63,11 +65,14 @@ class FauxService extends MobileService {
 
   @override
   Future<List<VehiculeCourt>> vehicules(String recherche) async =>
-      [vehiculeTest].where((v) => v.immatriculation.contains(recherche)).toList();
+      [vehiculeTest, vehiculePhoto].where((v) => v.immatriculation.contains(recherche)).toList();
 
   @override
   Future<ContexteVehicule> contexte(String vehiculeId) async =>
-      ContexteVehicule(vehicule: vehiculeTest, prixLitre: 700, tourneeEnCours: tourneeEnCours);
+      ContexteVehicule(
+          vehicule: vehiculeId == vehiculePhoto.id ? vehiculePhoto : vehiculeTest,
+          prixLitre: 700,
+          tourneeEnCours: tourneeEnCours);
 
   @override
   Future<Page> liste(Saisie saisie, {int page = 1}) async => Page(

@@ -4,7 +4,6 @@
 // litre est celui fixé par le parc : affiché grisé, imposé par le serveur.
 
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -20,6 +19,7 @@ import '../../shared/widgets/detail_saisie.dart';
 import '../../shared/widgets/etapes.dart';
 import '../../shared/widgets/formulaire.dart';
 import '../../shared/widgets/liste_saisies.dart';
+import '../../shared/widgets/photo_lue.dart';
 
 const _tonsStatut = {'valide': 'vert', 'en_attente': 'bleu', 'anomalie': 'orange', 'rejete': 'rouge'};
 
@@ -242,6 +242,22 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
       final st = stationDuTicket(lignes, stations);
       if (st != null) _remplir('station', st.id, () => _station = st);
     });
+    // Plaque du tableau de bord prioritaire ; à défaut, immatriculation du ticket
+    if (_lectureCompteur?.plaque == null) await _vehiculeLu(t.immatriculation);
+  }
+
+  /// Véhicule de la plaque lue : choisi s'il est dans le parc (sinon signalé « À vérifier »)
+  Future<void> _vehiculeLu(String? plaque) async {
+    if (plaque == null) return;
+    final actuel = _vehicule;
+    if (actuel != null && memeImmatriculation(plaque, actuel.immatriculation)) {
+      setState(() => _valeursLues['vehicule'] = actuel.id);
+      return;
+    }
+    final v = await vehiculeDeLaPlaque(plaque);
+    if (!mounted || v == null || _vehicule != actuel) return;
+    _valeursLues['vehicule'] = v.id;
+    await _changerVehicule(v);
   }
 
   Future<void> _photoTableauBord(String? chemin) async {
@@ -262,6 +278,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
         _remplir('km', texte, () => _km.text = texte);
       }
     });
+    await _vehiculeLu(c.plaque);
   }
 
   static String _texteLitres(double l) => l.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '').replaceAll('.', ',');
@@ -284,6 +301,9 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
         'La plaque lue sur la photo du compteur est ${c.plaque}, et non ${v.immatriculation}.',
       if (c?.kilometrage != null && v != null && v.kilometrage > 0 && c!.kilometrage! < v.kilometrage)
         'Le compteur lu (${nombre(c.kilometrage)} km) est inférieur au dernier relevé (${nombre(v.kilometrage)} km).',
+      if (t?.station != null && _station == null)
+        'Station lue sur le ticket : « ${t!.station} », absente de la liste : choisissez-la '
+            '(ou demandez au gestionnaire de l\'ajouter).',
       if (t?.prixUnitaire != null && prix != null && (t!.prixUnitaire! - prix).abs() >= 1)
         'Le ticket indique ${fcfa(t.prixUnitaire)} le litre : le prix du parc (${fcfa(prix)}) sera appliqué.',
     ];
@@ -422,13 +442,14 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
         children: [
           const Libelle('Véhicule'),
           ChampVehicule(valeur: _vehicule, onChanged: _changerVehicule),
+          if (_vehicule != null && _lu('vehicule', _vehicule!.id)) const LuSurLaPhoto(),
           if (_contexte?.horsLigne == true) const AvisHorsLigne(),
           const Libelle('Photos'),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
-                child: _PhotoLue(
+                child: PhotoLue(
                   titre: 'Ticket',
                   icone: Icons.receipt_long_rounded,
                   chemin: _ticket,
@@ -439,7 +460,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: _PhotoLue(
+                child: PhotoLue(
                   titre: 'Tableau de bord',
                   icone: Icons.speed_rounded,
                   chemin: _photoCompteur,
@@ -512,7 +533,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
             ],
           ],
           ChampDateHeure(valeur: _quand, libelleDate: 'Date de la prise', onChanged: (d) => setState(() => _quand = d)),
-          if (_lu('quand', _quand.toIso8601String())) const _LuSurLaPhoto(),
+          if (_lu('quand', _quand.toIso8601String())) const LuSurLaPhoto(),
           const Libelle('Compteur (km)'),
           TextField(
             controller: _km,
@@ -523,7 +544,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
               suffixText: 'km',
             ),
           ),
-          if (_lu('km', _km.text)) const _LuSurLaPhoto(),
+          if (_lu('km', _km.text)) const LuSurLaPhoto(),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -558,7 +579,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
               ),
             ],
           ),
-          if (_lu('litres', _litres.text)) const _LuSurLaPhoto(),
+          if (_lu('litres', _litres.text)) const LuSurLaPhoto(),
           const Aide('Prix en vigueur, fixé par le parc.', icone: Icons.lock_outline_rounded),
           const SizedBox(height: 14),
           Container(
@@ -591,7 +612,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
             couleur: AppColors.vert,
             onChanged: (p) => setState(() => _paiement = p),
           ),
-          if (_lu('paiement', _paiement)) const _LuSurLaPhoto(),
+          if (_lu('paiement', _paiement)) const LuSurLaPhoto(),
           const Libelle('Station', facultatif: true),
           BoiteChamp(
             icone: Icons.place_outlined,
@@ -608,14 +629,14 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
               if (s != null) setState(() => _station = s);
             },
           ),
-          if (_station != null && _lu('station', _station!.id)) const _LuSurLaPhoto(),
+          if (_station != null && _lu('station', _station!.id)) const LuSurLaPhoto(),
           const Libelle('N° du ticket', facultatif: true),
           TextField(
             controller: _numero,
             decoration: const InputDecoration(hintText: 'Numéro imprimé sur le ticket'),
             onChanged: (_) => setState(() {}),
           ),
-          if (_lu('numero', _numero.text)) const _LuSurLaPhoto(),
+          if (_lu('numero', _numero.text)) const LuSurLaPhoto(),
           const Libelle('Commentaire', facultatif: true),
           TextField(
             controller: _notes,
@@ -737,155 +758,6 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
       ],
     );
   }
-}
-
-/// Photo à lire : vignette, lecture en cours, résumé de ce qui a été lu.
-class _PhotoLue extends StatelessWidget {
-  final String titre;
-  final IconData icone;
-  final String? chemin;
-  final bool enCours;
-  final String? resume;
-  final ValueChanged<String?> onChanged;
-  const _PhotoLue({
-    required this.titre,
-    required this.icone,
-    required this.chemin,
-    required this.enCours,
-    required this.resume,
-    required this.onChanged,
-  });
-
-  Future<void> _prendre(BuildContext context) async {
-    final p = await prendrePhoto(context);
-    if (p != null) onChanged(p);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final vignette = chemin == null
-        ? Material(
-            color: AppColors.vertClair,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => _prendre(context),
-              child: SizedBox(
-                width: double.infinity,
-                height: 150,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(icone, color: AppColors.vert, size: 30),
-                    const SizedBox(height: 6),
-                    Text(
-                      titre,
-                      style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.vertTexte),
-                    ),
-                    const Text('Photographier', style: TextStyle(fontSize: 12, color: AppColors.texteSecondaire)),
-                  ],
-                ),
-              ),
-            ),
-          )
-        : ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: SizedBox(
-              height: 150,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  Image.file(File(chemin!), fit: BoxFit.cover),
-                  if (enCours)
-                    Container(
-                      color: Colors.black45,
-                      alignment: Alignment.center,
-                      child: const Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                          ),
-                          SizedBox(height: 6),
-                          Text(
-                            'Lecture…',
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-                          ),
-                        ],
-                      ),
-                    ),
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Row(
-                      children: [
-                        _Rond(Icons.refresh_rounded, 'Reprendre', () => _prendre(context)),
-                        const SizedBox(width: 6),
-                        _Rond(Icons.delete_outline_rounded, 'Retirer', () => onChanged(null)),
-                      ],
-                    ),
-                  ),
-                  Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    child: Container(
-                      color: Colors.black54,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      child: Text(titre, style: const TextStyle(color: Colors.white, fontSize: 12)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        vignette,
-        if (resume != null && !enCours)
-          Padding(
-            padding: const EdgeInsets.only(top: 6, left: 2),
-            child: Text(resume!, style: const TextStyle(fontSize: 12.5, color: AppColors.texteSecondaire, height: 1.3)),
-          ),
-      ],
-    );
-  }
-}
-
-class _Rond extends StatelessWidget {
-  final IconData icone;
-  final String info;
-  final VoidCallback onTap;
-  const _Rond(this.icone, this.info, this.onTap);
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Colors.black54,
-    shape: const CircleBorder(),
-    child: InkWell(
-      customBorder: const CircleBorder(),
-      onTap: onTap,
-      child: Tooltip(
-        message: info,
-        child: Padding(
-          padding: const EdgeInsets.all(6),
-          child: Icon(icone, color: Colors.white, size: 18),
-        ),
-      ),
-    ),
-  );
-}
-
-/// Sous un champ rempli par la lecture d'une photo
-class _LuSurLaPhoto extends StatelessWidget {
-  const _LuSurLaPhoto();
-
-  @override
-  Widget build(BuildContext context) =>
-      const Aide('Lu sur la photo : vérifiez.', icone: Icons.auto_awesome_rounded, couleur: AppColors.vertTexte);
 }
 
 class _AVerifier extends StatelessWidget {
