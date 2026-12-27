@@ -38,6 +38,7 @@ class RelevesScreen extends StatelessWidget {
         titre: '${e['vehicule_immat'] ?? ''}',
         sousTitre: '${jourHeure(quand)}\n${e['type_display'] ?? ''}$tournee',
         valeur: km(lireNombre(e['kilometrage'])),
+        etiquette: e['saisie_hors_delai'] == true ? Etiquette.ton('Hors délai', 'orange') : null,
       );
     },
   );
@@ -56,7 +57,7 @@ List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
       valeur: km(lireNombre(e['kilometrage'])),
       etiquettes: [
         if (texteOuRien(e['type_display']) != null) Etiquette.ton('${e['type_display']}', 'bleu'),
-        if (e['saisie_hors_delai'] == true) Etiquette.ton('Saisi hors délai', 'orange'),
+        if (e['saisie_hors_delai'] == true) Etiquette.ton('Hors délai', 'orange'),
       ],
     ),
     BlocDetail(
@@ -67,6 +68,7 @@ List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
         ('Tournée', tournee),
         ('Chauffeur', e['chauffeur_nom']),
         ('Enregistré le', jourHeure(lireDate(e['created_at']))),
+        ('Hors délai', texteHorsDelai(e)),
         ('Remarques', e['notes']),
       ],
     ),

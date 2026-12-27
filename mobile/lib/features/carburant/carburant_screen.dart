@@ -60,12 +60,20 @@ class CarburantScreen extends StatelessWidget {
             if (e['mode_paiement_display'] != null) Etiquette.ton('${e['mode_paiement_display']}', 'gris'),
             if (statut.isNotEmpty && statut != 'valide')
               Etiquette.ton('${e['statut_display'] ?? statut}', _tonsStatut[statut] ?? 'gris'),
+            if (_ecarts(e).isNotEmpty) Etiquette.ton('À vérifier (${_ecarts(e).length})', 'orange'),
+            if (e['saisie_hors_delai'] == true) Etiquette.ton('Hors délai', 'orange'),
           ],
         ),
       );
     },
   );
 }
+
+/// Écarts relevés par le serveur entre les photos et la saisie (comme le badge « À vérifier » du web)
+List<String> _ecarts(Map<String, dynamic> e) => [
+  for (final c in (e['controles_photos'] as List? ?? const []))
+    if (c is Map && texteOuRien(c['message']) != null) '${c['message']}',
+];
 
 List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
   final quand = lireDateHeure(e['date_plein'], e['heure_plein']);
@@ -83,9 +91,11 @@ List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
       valeur: litres(lireNombre(e['volume_litres'])),
       etiquettes: [
         if (statut.isNotEmpty) Etiquette.ton('${e['statut_display'] ?? statut}', _tonsStatut[statut] ?? 'gris'),
-        if (e['saisie_hors_delai'] == true) Etiquette.ton('Saisi hors délai', 'orange'),
+        if (e['saisie_hors_delai'] == true) Etiquette.ton('Hors délai', 'orange'),
       ],
     ),
+    if (_ecarts(e).isNotEmpty)
+      _AVerifier(_ecarts(e), pied: 'Écarts relevés sur vos photos : le gestionnaire a été prévenu.'),
     BlocDetail(
       titre: 'Prise',
       lignes: [
@@ -113,6 +123,7 @@ List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
       titre: 'Vérification',
       lignes: [
         ('Statut', e['statut_display']),
+        ('Hors délai', texteHorsDelai(e)),
         ('Motif', e['motif_anomalie']),
         ('Vérifiée le', jourHeure(lireDate(e['date_validation']))),
         ('Remarques', e['notes']),
@@ -762,7 +773,8 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
 
 class _AVerifier extends StatelessWidget {
   final List<String> points;
-  const _AVerifier(this.points);
+  final String pied;
+  const _AVerifier(this.points, {this.pied = 'Vous pouvez enregistrer : le gestionnaire sera prévenu.'});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -789,10 +801,7 @@ class _AVerifier extends StatelessWidget {
             child: Text('• $p', style: const TextStyle(fontSize: 13.5, color: AppColors.orangeTexte, height: 1.35)),
           ),
         const SizedBox(height: 6),
-        const Text(
-          'Vous pouvez enregistrer : le gestionnaire sera prévenu.',
-          style: TextStyle(fontSize: 12.5, color: AppColors.orangeTexte),
-        ),
+        Text(pied, style: const TextStyle(fontSize: 12.5, color: AppColors.orangeTexte)),
       ],
     ),
   );

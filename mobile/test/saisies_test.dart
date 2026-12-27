@@ -321,6 +321,40 @@ void main() {
     expect(find.text('Non déterminée'), findsOneWidget);
   });
 
+  testWidgets('carburant : écarts des photos et hors délai affichés comme sur le web', (tester) async {
+    service.prises = [
+      {'id': 'p1', 'vehicule_immat': '1111 AB 01', 'date_plein': '2026-12-20', 'heure_plein': '08:00:00',
+       'volume_litres': '33.93', 'montant_fcfa': '23751', 'mode_paiement_display': 'Carte carburant',
+       'type_display': 'Course', 'statut_validation': 'en_attente', 'statut_display': 'En attente',
+       'saisie_hors_delai': true, 'hors_delai_par_nom': 'Awa Koné', 'hors_delai_le': '2026-12-22T09:30:00',
+       'controles_photos': [
+         {'code': 'prix_different', 'message': 'Prix du litre sur le ticket : 905 F ; prix du parc : 700 F.'},
+         {'code': 'km_corrige', 'message': 'Compteur lu sur la photo : 158 949 km ; enregistré : 48 300 km.'},
+       ]},
+    ];
+    await ouvrir(tester, const CarburantScreen());
+    expect(find.text('À vérifier (2)'), findsOneWidget);
+    expect(find.text('Hors délai'), findsOneWidget);
+    expect(find.text('Saisi hors délai'), findsNothing);
+    await toucher(tester, find.text('1111 AB 01'));
+    expect(find.text('À vérifier'), findsOneWidget);
+    expect(find.textContaining('905 F ; prix du parc : 700 F'), findsOneWidget);
+    expect(find.textContaining('le gestionnaire a été prévenu'), findsOneWidget);
+    await atteindre(tester, find.text('Saisi ou corrigé hors délai par Awa Koné le 22/12/2026 à 09:30'));
+    expect(find.text('Saisi ou corrigé hors délai par Awa Koné le 22/12/2026 à 09:30'), findsOneWidget);
+  });
+
+  testWidgets('relevé km : type du serveur, hors délai dans la liste et le détail', (tester) async {
+    service.releveHorsDelai = true;
+    await ouvrir(tester, const RelevesScreen());
+    expect(find.textContaining('Relevé simple'), findsOneWidget);
+    expect(find.text('Hors délai'), findsOneWidget);
+    await toucher(tester, find.text('4521 JK 01'));
+    expect(find.text('Hors délai'), findsNWidgets(2)); // étiquette et ligne du détail
+    await atteindre(tester, find.text('Saisi ou corrigé hors délai par Awa Koné'));
+    expect(find.text('Saisi ou corrigé hors délai par Awa Koné'), findsOneWidget);
+  });
+
   testWidgets('signalement : champs requis puis envoi', (tester) async {
     await ouvrir(tester, const SignalementScreen());
     await toucher(tester, find.text('Envoyer au gestionnaire'));

@@ -94,31 +94,37 @@ class FauxService extends MobileService {
   /// Sinistres rendus par la liste Sinistres
   List<Map<String, dynamic>> sinistres = const [];
 
+  /// Le relevé de la liste a été saisi hors délai
+  bool releveHorsDelai = false;
+
+  /// Relevés rendus par la liste Km
+  List<Map<String, dynamic>> get releves => [
+    {
+      'id': 'r1',
+      'vehicule_immat': '4521 JK 01',
+      'kilometrage': 128450,
+      'date_releve': '2026-12-19',
+      'heure_releve': '07:38:00',
+      'type_display': 'Relevé simple',
+      if (releveHorsDelai) ...{'saisie_hors_delai': true, 'hors_delai_par_nom': 'Awa Koné'},
+    },
+  ];
+
+  /// Prises rendues par la liste Carburant
+  List<Map<String, dynamic>> prises = const [];
+
   @override
   Future<Map<String, dynamic>> detail(Saisie saisie, String id) async =>
-      [...signalements, ...sinistres].firstWhere((e) => e['id'] == id, orElse: () => {'id': id});
+      [...signalements, ...sinistres, ...prises, ...releves].firstWhere((e) => e['id'] == id, orElse: () => {'id': id});
 
   @override
   Future<Page> liste(Saisie saisie, {int page = 1}) async => saisie == Saisie.signalements
       ? Page(signalements, false, signalements.length)
       : saisie == Saisie.sinistres
       ? Page(sinistres, false, sinistres.length)
-      : Page(
-          saisie == Saisie.releves
-              ? [
-                  {
-                    'id': 'r1',
-                    'vehicule_immat': '4521 JK 01',
-                    'kilometrage': 128450,
-                    'date_releve': '2026-12-19',
-                    'heure_releve': '07:38:00',
-                    'type_display': 'Relevé simple',
-                  },
-                ]
-              : const [],
-          false,
-          saisie == Saisie.releves ? 1 : 0,
-        );
+      : saisie == Saisie.prises
+      ? Page(prises, false, prises.length)
+      : Page(saisie == Saisie.releves ? releves : const [], false, saisie == Saisie.releves ? 1 : 0);
 
   @override
   Future<Map<String, dynamic>> envoyer(

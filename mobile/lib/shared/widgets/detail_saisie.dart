@@ -5,7 +5,9 @@
 // pour le relire sans réseau).
 
 import 'package:material_ui/material_ui.dart';
+
 import '../../core/api/api_client.dart';
+import '../../core/format.dart';
 import '../../core/services/mobile_service.dart';
 import '../models/utilisateur.dart';
 import '../theme/app_theme.dart';
@@ -14,9 +16,11 @@ typedef ContenuDetail = List<Widget> Function(BuildContext context, Map<String, 
 
 /// Ouvre le détail d'une ligne de liste.
 Future<void> ouvrirDetail(BuildContext context, Saisie saisie, Map<String, dynamic> apercu, ContenuDetail contenu) =>
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => DetailSaisieScreen(saisie: saisie, apercu: apercu, contenu: contenu),
-    ));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => DetailSaisieScreen(saisie: saisie, apercu: apercu, contenu: contenu),
+      ),
+    );
 
 class DetailSaisieScreen extends StatefulWidget {
   final Saisie saisie;
@@ -61,38 +65,40 @@ class _DetailSaisieScreenState extends State<DetailSaisieScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(
-          bottom: _chargement
-              ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2))
-              : null,
+    appBar: AppBar(
+      bottom: _chargement
+          ? const PreferredSize(preferredSize: Size.fromHeight(2), child: LinearProgressIndicator(minHeight: 2))
+          : null,
+    ),
+    body: SafeArea(
+      child: RefreshIndicator(
+        onRefresh: _charger,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+          children: [
+            if (_erreur != null)
+              Container(
+                margin: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.orangeClair, borderRadius: BorderRadius.circular(14)),
+                child: Row(
+                  children: [
+                    const Icon(Icons.wifi_off_rounded, color: AppColors.orangeTexte, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(_erreur!, style: const TextStyle(color: AppColors.orangeTexte, fontSize: 13.5)),
+                    ),
+                    TextButton(onPressed: _charger, child: const Text('Réessayer')),
+                  ],
+                ),
+              ),
+            ...widget.contenu(context, _e),
+          ],
         ),
-        body: SafeArea(
-          child: RefreshIndicator(
-            onRefresh: _charger,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-              children: [
-                if (_erreur != null)
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: AppColors.orangeClair, borderRadius: BorderRadius.circular(14)),
-                    child: Row(children: [
-                      const Icon(Icons.wifi_off_rounded, color: AppColors.orangeTexte, size: 20),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(_erreur!, style: const TextStyle(color: AppColors.orangeTexte, fontSize: 13.5)),
-                      ),
-                      TextButton(onPressed: _charger, child: const Text('Réessayer')),
-                    ]),
-                  ),
-                ...widget.contenu(context, _e),
-              ],
-            ),
-          ),
-        ),
-      );
+      ),
+    ),
+  );
 }
 
 /// En-tête du détail : pastille, titre, sous-titre, valeur et étiquettes.
@@ -117,9 +123,12 @@ class EnteteDetail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 16),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
+    padding: const EdgeInsets.only(bottom: 16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
             Container(
               width: 52,
               height: 52,
@@ -128,23 +137,28 @@ class EnteteDetail extends StatelessWidget {
             ),
             const SizedBox(width: 14),
             Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(titre, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
-                if (sousTitre != null && sousTitre!.isNotEmpty)
-                  Text(sousTitre!, style: const TextStyle(fontSize: 14, color: AppColors.texteSecondaire)),
-              ]),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(titre, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, letterSpacing: -0.3)),
+                  if (sousTitre != null && sousTitre!.isNotEmpty)
+                    Text(sousTitre!, style: const TextStyle(fontSize: 14, color: AppColors.texteSecondaire)),
+                ],
+              ),
             ),
-          ]),
-          if (valeur != null) ...[
-            const SizedBox(height: 12),
-            Text(valeur!, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
           ],
-          if (etiquettes.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Wrap(spacing: 6, runSpacing: 6, children: etiquettes),
-          ],
-        ]),
-      );
+        ),
+        if (valeur != null) ...[
+          const SizedBox(height: 12),
+          Text(valeur!, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, letterSpacing: -0.5)),
+        ],
+        if (etiquettes.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(spacing: 6, runSpacing: 6, children: etiquettes),
+        ],
+      ],
+    ),
+  );
 }
 
 /// Valeur affichable : null, vide ou « — » → absente.
@@ -152,6 +166,18 @@ String? texteOuRien(dynamic v) {
   if (v == null) return null;
   final t = '$v'.trim();
   return t.isEmpty || t == '—' || t == 'null' ? null : t;
+}
+
+/// Saisie hors délai : même texte que l'infobulle du web
+String? texteHorsDelai(Map<String, dynamic> e) {
+  if (e['saisie_hors_delai'] != true) return null;
+  final par = texteOuRien(e['hors_delai_par_nom']);
+  final le = lireDate(e['hors_delai_le']);
+  return [
+    'Saisi ou corrigé hors délai',
+    if (par != null) 'par $par',
+    if (le != null) 'le ${dateCourte(le)} à ${heure(le)}',
+  ].join(' ');
 }
 
 /// Bloc blanc titré, avec des lignes « libellé : valeur » (les vides sont omises).
@@ -170,30 +196,42 @@ class BlocDetail extends StatelessWidget {
     if (presentes.isEmpty && enPlus.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (titre != null)
-          Padding(
-            padding: const EdgeInsets.only(left: 4, bottom: 6),
-            child: Text(titre!.toUpperCase(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (titre != null)
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 6),
+              child: Text(
+                titre!.toUpperCase(),
                 style: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: AppColors.texteSecondaire)),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: AppColors.texteSecondaire,
+                ),
+              ),
+            ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            decoration: BoxDecoration(color: AppColors.carte, borderRadius: BorderRadius.circular(18)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (var i = 0; i < presentes.length; i++) ...[
+                  if (i > 0) const Divider(height: 1, color: AppColors.bordure),
+                  _Ligne(presentes[i].$1, presentes[i].$2),
+                ],
+                if (enPlus.isNotEmpty) ...[
+                  if (presentes.isNotEmpty) const Divider(height: 1, color: AppColors.bordure),
+                  ...enPlus,
+                ],
+              ],
+            ),
           ),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-          decoration: BoxDecoration(color: AppColors.carte, borderRadius: BorderRadius.circular(18)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            for (var i = 0; i < presentes.length; i++) ...[
-              if (i > 0) const Divider(height: 1, color: AppColors.bordure),
-              _Ligne(presentes[i].$1, presentes[i].$2),
-            ],
-            if (enPlus.isNotEmpty) ...[
-              if (presentes.isNotEmpty) const Divider(height: 1, color: AppColors.bordure),
-              ...enPlus,
-            ],
-          ]),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -212,16 +250,22 @@ class _Ligne extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 11),
       child: long
-          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(libelle, style: styleLibelle),
-              const SizedBox(height: 3),
-              Text(valeur, style: styleValeur),
-            ])
-          : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(child: Text(libelle, style: styleLibelle)),
-              const SizedBox(width: 12),
-              Text(valeur, style: styleValeur, textAlign: TextAlign.right),
-            ]),
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(libelle, style: styleLibelle),
+                const SizedBox(height: 3),
+                Text(valeur, style: styleValeur),
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: Text(libelle, style: styleLibelle)),
+                const SizedBox(width: 12),
+                Text(valeur, style: styleValeur, textAlign: TextAlign.right),
+              ],
+            ),
     );
   }
 }
@@ -250,50 +294,66 @@ class PhotosDetail extends StatelessWidget {
     if (liste.isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 4, bottom: 6),
-          child: Text(titre.toUpperCase(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 6),
+            child: Text(
+              titre.toUpperCase(),
               style: const TextStyle(
-                  fontSize: 12, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: AppColors.texteSecondaire)),
-        ),
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          children: [
-            for (var i = 0; i < liste.length; i++)
-              GestureDetector(
-                onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                  fullscreenDialog: true,
-                  builder: (_) => _Visionneuse(photos: liste, depart: i),
-                )),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Stack(fit: StackFit.expand, children: [
-                    _Image(liste[i].url, fit: BoxFit.cover),
-                    if (liste[i].legende != null)
-                      Positioned(
-                        left: 0,
-                        right: 0,
-                        bottom: 0,
-                        child: Container(
-                          color: Colors.black54,
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                          child: Text(liste[i].legende!,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white, fontSize: 11.5)),
-                        ),
-                      ),
-                  ]),
-                ),
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+                color: AppColors.texteSecondaire,
               ),
-          ],
-        ),
-      ]),
+            ),
+          ),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            children: [
+              for (var i = 0; i < liste.length; i++)
+                GestureDetector(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      fullscreenDialog: true,
+                      builder: (_) => _Visionneuse(photos: liste, depart: i),
+                    ),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        _Image(liste[i].url, fit: BoxFit.cover),
+                        if (liste[i].legende != null)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: Container(
+                              color: Colors.black54,
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                              child: Text(
+                                liste[i].legende!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white, fontSize: 11.5),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -305,16 +365,19 @@ class _Image extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Image.network(
-        url,
-        fit: fit,
-        loadingBuilder: (_, enfant, progression) => progression == null
-            ? enfant
-            : Container(color: AppColors.marineClair, child: const Center(child: CircularProgressIndicator(strokeWidth: 2))),
-        errorBuilder: (_, _, _) => Container(
-          color: AppColors.marineClair,
-          child: const Icon(Icons.image_not_supported_outlined, color: AppColors.texteSecondaire),
-        ),
-      );
+    url,
+    fit: fit,
+    loadingBuilder: (_, enfant, progression) => progression == null
+        ? enfant
+        : Container(
+            color: AppColors.marineClair,
+            child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+          ),
+    errorBuilder: (_, _, _) => Container(
+      color: AppColors.marineClair,
+      child: const Icon(Icons.image_not_supported_outlined, color: AppColors.texteSecondaire),
+    ),
+  );
 }
 
 class _Visionneuse extends StatelessWidget {
@@ -324,23 +387,28 @@ class _Visionneuse extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.black,
-        appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
-        body: PageView(
-          controller: PageController(initialPage: depart),
-          children: [
-            for (final p in photos)
-              Column(children: [
-                Expanded(
-                  child: InteractiveViewer(maxScale: 5, child: Center(child: _Image(p.url, fit: BoxFit.contain))),
+    backgroundColor: Colors.black,
+    appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+    body: PageView(
+      controller: PageController(initialPage: depart),
+      children: [
+        for (final p in photos)
+          Column(
+            children: [
+              Expanded(
+                child: InteractiveViewer(
+                  maxScale: 5,
+                  child: Center(child: _Image(p.url, fit: BoxFit.contain)),
                 ),
-                if (p.legende != null)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(p.legende!, style: const TextStyle(color: Colors.white, fontSize: 15)),
-                  ),
-              ]),
-          ],
-        ),
-      );
+              ),
+              if (p.legende != null)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(p.legende!, style: const TextStyle(color: Colors.white, fontSize: 15)),
+                ),
+            ],
+          ),
+      ],
+    ),
+  );
 }
