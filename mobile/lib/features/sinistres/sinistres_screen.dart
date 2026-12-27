@@ -92,7 +92,7 @@ List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
     ]),
     BlocDetail(titre: 'Suivi du dossier', lignes: [
       ('Statut', e['statut_display']),
-      ('Responsabilité', _responsabilites[e['responsabilite']]),
+      ('Responsabilité', _responsabilites[e['responsabilite']] ?? 'Non déterminée'), // comme sur le web
       ('N° du constat', e['numero_constat']),
       ('Déclaré à l\'assureur le', date(e['date_declaration_assureur'])),
       ('Expertise le', date(e['date_expertise'])),

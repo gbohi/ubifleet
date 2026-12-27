@@ -17,6 +17,7 @@ import 'package:ubifleet/features/carburant/carburant_screen.dart';
 import 'package:ubifleet/features/controle/controle_screen.dart';
 import 'package:ubifleet/features/entretien/entretien_screen.dart';
 import 'package:ubifleet/features/releves/releves_screen.dart';
+import 'package:ubifleet/features/sinistres/sinistres_screen.dart';
 import 'package:ubifleet/shared/models/mobile.dart';
 import 'package:ubifleet/shared/providers/donnees_provider.dart';
 import 'package:ubifleet/shared/providers/envois_provider.dart';
@@ -304,6 +305,20 @@ void main() {
     await ouvrir(tester, const EntretienScreen());
     expect(find.text('En cours'), findsOneWidget);
     expect(find.text('En réparation'), findsNothing);
+  });
+
+  testWidgets('sinistres : statut et type avec les libellés du serveur, comme sur le web', (tester) async {
+    service.sinistres = [
+      {'id': 's1', 'statut': 'reparation', 'statut_display': 'En réparation', 'type_sinistre': 'accrochage',
+       'type_display': 'Accrochage', 'vehicule_immat': '1111 AB 01', 'numero_dossier': 'SIN-2026-0001',
+       'date_sinistre': '2026-12-20', 'heure_sinistre': '08:00:00', 'responsabilite': ''},
+    ];
+    await ouvrir(tester, const SinistresScreen());
+    expect(find.text('En réparation'), findsOneWidget);
+    expect(find.text('Accrochage · 1111 AB 01'), findsOneWidget);
+    await toucher(tester, find.text('Accrochage · 1111 AB 01'));
+    await atteindre(tester, find.text('Non déterminée'));
+    expect(find.text('Non déterminée'), findsOneWidget);
   });
 
   testWidgets('signalement : champs requis puis envoi', (tester) async {

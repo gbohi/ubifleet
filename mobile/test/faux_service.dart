@@ -91,9 +91,18 @@ class FauxService extends MobileService {
   /// Signalements rendus par la liste Entretien
   List<Map<String, dynamic>> signalements = const [];
 
+  /// Sinistres rendus par la liste Sinistres
+  List<Map<String, dynamic>> sinistres = const [];
+
+  @override
+  Future<Map<String, dynamic>> detail(Saisie saisie, String id) async =>
+      [...signalements, ...sinistres].firstWhere((e) => e['id'] == id, orElse: () => {'id': id});
+
   @override
   Future<Page> liste(Saisie saisie, {int page = 1}) async => saisie == Saisie.signalements
       ? Page(signalements, false, signalements.length)
+      : saisie == Saisie.sinistres
+      ? Page(sinistres, false, sinistres.length)
       : Page(
           saisie == Saisie.releves
               ? [
