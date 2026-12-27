@@ -673,7 +673,7 @@ class _LignePoint extends StatelessWidget {
       child: Tooltip(
         message: info,
         child: Material(
-          color: actif ? couleur : const Color(0xFFF1EEE8),
+          color: actif ? couleur : const Color(0xFFEEF1F6),
           borderRadius: BorderRadius.circular(10),
           child: InkWell(
             borderRadius: BorderRadius.circular(10),

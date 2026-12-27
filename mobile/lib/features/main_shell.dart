@@ -97,7 +97,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
         ),
       ]),
-      bottomNavigationBar: NavigationBar(
+      // Ombre douce au-dessus du menu : le contenu qui défile s'arrête net
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          boxShadow: [BoxShadow(color: Color(0x1413294B), blurRadius: 12, offset: Offset(0, -2))],
+        ),
+        child: NavigationBar(
         selectedIndex: _onglet,
         onDestinationSelected: _ouvrir,
         destinations: const [
@@ -107,6 +112,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           NavigationDestination(icon: Icon(Icons.shield_outlined), selectedIcon: Icon(Icons.shield_rounded), label: 'Sinistres'),
           NavigationDestination(icon: Icon(Icons.build_outlined), selectedIcon: Icon(Icons.build_rounded), label: 'Entretien'),
         ],
+        ),
       ),
     );
   }

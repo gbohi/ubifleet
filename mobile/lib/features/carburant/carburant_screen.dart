@@ -404,9 +404,9 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
     if (ok) Navigator.pop(context, true);
   }
 
-  // ── Étapes : 0 photos, 1 prise, 2 récapitulatif ──────────────────────
+  // ── Étapes : 0 photos, 1 prise, 2 station et ticket, 3 récapitulatif ──────────────────────
 
-  static const _titresEtapes = ['Photos', 'La prise', 'Récapitulatif'];
+  static const _titresEtapes = ['Photos', 'La prise', 'Station et ticket', 'Récapitulatif'];
 
   List<String> get _erreursPrise {
     final te = _contexte?.tourneeEnCours;
@@ -440,8 +440,9 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
   }
 
   String get _libelleSuivant {
-    if (_etape == 2) return 'Enregistrer la prise';
-    if (_etape == 1) return 'Voir le récapitulatif';
+    if (_etape == 3) return 'Enregistrer la prise';
+    if (_etape == 2) return 'Voir le récapitulatif';
+    if (_etape == 1) return 'Suivant';
     return _ticket == null && _photoCompteur == null ? 'Continuer sans photo' : 'Suivant';
   }
 
@@ -454,10 +455,6 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
       0 => ListView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
         children: [
-          const Libelle('Véhicule'),
-          ChampVehicule(valeur: _vehicule, onChanged: _changerVehicule),
-          if (_vehicule != null && _lu('vehicule', _vehicule!.id)) const LuSurLaPhoto(),
-          if (_contexte?.horsLigne == true) const AvisHorsLigne(),
           const Libelle('Photos'),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -490,6 +487,10 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
             'tout seuls. Sans photo, vous les saisirez vous-même.',
             icone: Icons.auto_awesome_rounded,
           ),
+          const Libelle('Véhicule'),
+          ChampVehicule(valeur: _vehicule, onChanged: _changerVehicule),
+          if (_vehicule != null && _lu('vehicule', _vehicule!.id)) const LuSurLaPhoto(),
+          if (_contexte?.horsLigne == true) const AvisHorsLigne(),
         ],
       ),
       1 => ListView(
@@ -507,6 +508,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
               options: ref.typesPrise,
               valeur: _type,
               couleur: AppColors.vert,
+              uneLigne: true,
               onChanged: (t) => setState(() => _type = t),
             ),
             if (_type == 'tournee') ...[
@@ -627,6 +629,11 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
             onChanged: (p) => setState(() => _paiement = p),
           ),
           if (_lu('paiement', _paiement)) const LuSurLaPhoto(),
+        ],
+      ),
+      2 => ListView(
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+        children: [
           const Libelle('Station', facultatif: true),
           BoiteChamp(
             icone: Icons.place_outlined,
@@ -659,6 +666,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
             textCapitalization: TextCapitalization.sentences,
             decoration: const InputDecoration(hintText: 'Ex. pompe en panne, prise partielle'),
           ),
+          const Aide('Tout est facultatif : vous pouvez passer au récapitulatif.', icone: Icons.info_outline_rounded),
         ],
       ),
       _ => _recapitulatif(te, prix),
@@ -676,8 +684,8 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
             preferredSize: const Size.fromHeight(44),
             child: ProgressionEtapes(
               etape: _etape,
-              nbEtapes: 3,
-              titre: 'Étape ${_etape + 1} sur 3 · ${_titresEtapes[_etape]}',
+              nbEtapes: 4,
+              titre: 'Étape ${_etape + 1} sur 4 · ${_titresEtapes[_etape]}',
             ),
           ),
         ),
@@ -685,7 +693,7 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
           precedent: _etape > 0 ? _precedent : null,
           libelle: _libelleSuivant,
           enCours: _envoi,
-          onPressed: _etape == 2 ? _envoyer : _suivant,
+          onPressed: _etape == 3 ? _envoyer : _suivant,
         ),
         body: AnimatedSwitcher(
           duration: const Duration(milliseconds: 220),
@@ -757,8 +765,11 @@ class _PriseSaisieScreenState extends State<PriseSaisieScreen> {
                 _paiements.where((p) => p.code == _paiement).map((p) => p.libelle).firstOrNull ?? '—',
                 corriger,
               ),
-              if (_station != null) _LigneRecap('Station', _station!.nom, corriger),
-              if (_numero.text.trim().isNotEmpty) _LigneRecap('N° du ticket', _numero.text.trim(), corriger),
+              if (_station != null) _LigneRecap('Station', _station!.nom, () => setState(() => _etape = 2)),
+              if (_numero.text.trim().isNotEmpty)
+                _LigneRecap('N° du ticket', _numero.text.trim(), () => setState(() => _etape = 2)),
+              if (_notes.text.trim().isNotEmpty)
+                _LigneRecap('Commentaire', _notes.text.trim(), () => setState(() => _etape = 2)),
               _LigneRecap(
                 'Photos',
                 photos.isEmpty ? 'aucune' : photos,

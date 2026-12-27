@@ -81,7 +81,7 @@ class BoiteChamp extends StatelessWidget {
   Widget build(BuildContext context) {
     final vide = texte == null || texte!.isEmpty;
     return Material(
-      color: verrouille ? const Color(0xFFEDEAE3) : AppColors.carte,
+      color: verrouille ? const Color(0xFFEAEEF4) : AppColors.carte,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -397,16 +397,53 @@ class Puces extends StatelessWidget {
   final String? valeur;
   final ValueChanged<String> onChanged;
   final Color couleur;
+
+  /// Toutes les options sur une ligne, de même largeur (4 au plus)
+  final bool uneLigne;
   const Puces({
     super.key,
     required this.options,
     required this.valeur,
     required this.onChanged,
     this.couleur = AppColors.marine,
+    this.uneLigne = false,
   });
 
+  Widget _case(Choix o) {
+    final choisi = o.code == valeur;
+    return Material(
+      color: choisi ? couleur : AppColors.carte,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: choisi ? couleur : AppColors.bordure, width: 1.5),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => onChanged(o.code),
+        child: Container(
+          height: 42,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(o.libelle,
+                maxLines: 1,
+                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: choisi ? Colors.white : AppColors.texte)),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context) => Wrap(spacing: 8, runSpacing: 8, children: [
+  Widget build(BuildContext context) => uneLigne && options.length <= 4
+      ? Row(children: [
+          for (var i = 0; i < options.length; i++) ...[
+            if (i > 0) const SizedBox(width: 6),
+            Expanded(child: _case(options[i])),
+          ],
+        ])
+      : Wrap(spacing: 8, runSpacing: 8, children: [
         for (final o in options)
           ChoiceChip(
             label: Text(o.libelle),

@@ -272,7 +272,7 @@ class Etiquette extends StatelessWidget {
       case 'bleu':
         return Etiquette(texte, couleur: AppColors.marine, fond: AppColors.marineClair);
       default:
-        return Etiquette(texte, couleur: AppColors.texteSecondaire, fond: const Color(0xFFEDEAE3));
+        return Etiquette(texte, couleur: AppColors.texteSecondaire, fond: const Color(0xFFEAEEF4));
     }
   }
 

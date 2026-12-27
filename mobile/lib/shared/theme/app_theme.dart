@@ -23,10 +23,10 @@ class AppColors {
   static const rougeClair = Color(0xFFFDE8E6);
 
   // ── Fonds et textes ───────────────────────────────────────
-  static const fond = Color(0xFFF5F3EE); // beige chaleureux
-  static const fondAccueil = Color(0xFFF4F6FA); // accueil : gris clair et froid
+  static const fond = Color(0xFFF4F6FA); // gris clair et froid (maquette de l'accueil)
+  static const fondAccueil = fond;
   static const carte = Color(0xFFFFFFFF);
-  static const bordure = Color(0xFFE4E0D7);
+  static const bordure = Color(0xFFE2E7EF);
   static const texte = Color(0xFF1B2430);
   static const texteSecondaire = Color(0xFF5B6472);
   static const libelle = Color(0xFF3A4352);

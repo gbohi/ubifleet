@@ -98,15 +98,15 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('prise de carburant : 3 étapes, prix imposé, montant calculé, rien de prix envoyé', (tester) async {
+  testWidgets('prise de carburant : 4 étapes, prix imposé, montant calculé, rien de prix envoyé', (tester) async {
     await ouvrir(tester, const PriseSaisieScreen());
-    // Étape 1 : véhicule et photos (facultatives)
-    expect(find.text('Étape 1 sur 3 · Photos'), findsOneWidget);
+    // Étape 1 : photos (facultatives) puis véhicule
+    expect(find.text('Étape 1 sur 4 · Photos'), findsOneWidget);
     expect(find.text('4521 JK 01'), findsOneWidget); // véhicule habituel
     await toucher(tester, find.text('Continuer sans photo'));
 
     // Étape 2 : la prise
-    expect(find.text('Étape 2 sur 3 · La prise'), findsOneWidget);
+    expect(find.text('Étape 2 sur 4 · La prise'), findsOneWidget);
     await atteindre(tester, find.text(fcfa(700)));
     expect(find.text(fcfa(700)), findsOneWidget); // prix grisé
     await saisir(tester, 'Dernier : ${nombre(128450)}', '128600');
@@ -115,21 +115,32 @@ void main() {
     expect(find.text(fcfa(14000)), findsOneWidget);
     await toucher(tester, find.text('Espèces'));
     // « Tournée » choisi par défaut : la tournée est exigée avant le récapitulatif
-    await toucher(tester, find.text('Voir le récapitulatif'));
+    await toucher(tester, find.text('Suivant'));
     expect(find.text('Choisissez la tournée.'), findsOneWidget);
-    expect(find.text('Étape 2 sur 3 · La prise'), findsOneWidget);
+    expect(find.text('Étape 2 sur 4 · La prise'), findsOneWidget);
     await toucher(tester, find.text('Course'));
+    await toucher(tester, find.text('Suivant'));
+
+    // Étape 3 : station, n° du ticket et commentaire (facultatifs)
+    expect(find.text('Étape 3 sur 4 · Station et ticket'), findsOneWidget);
+    expect(find.text('Choisir la station'), findsOneWidget);
+    await saisir(tester, 'Ex. pompe en panne, prise partielle', 'Pompe 3');
     await toucher(tester, find.text('Voir le récapitulatif'));
 
-    // Étape 3 : récapitulatif, retour possible sur une ligne
-    expect(find.text('Étape 3 sur 3 · Récapitulatif'), findsOneWidget);
+    // Étape 4 : récapitulatif, retour possible sur une ligne
+    expect(find.text('Étape 4 sur 4 · Récapitulatif'), findsOneWidget);
+    expect(find.text('Pompe 3'), findsOneWidget);
     expect(find.text(fcfa(14000)), findsOneWidget);
     expect(find.text('Espèces'), findsOneWidget);
     expect(find.text(km(128600)), findsOneWidget);
     expect(find.text('aucune'), findsOneWidget); // photos
     expect(find.text('À vérifier'), findsNothing);
+    await toucher(tester, find.text('Pompe 3'));
+    expect(find.text('Étape 3 sur 4 · Station et ticket'), findsOneWidget);
+    await toucher(tester, find.text('Voir le récapitulatif'));
     await toucher(tester, find.text(km(128600)));
-    expect(find.text('Étape 2 sur 3 · La prise'), findsOneWidget);
+    expect(find.text('Étape 2 sur 4 · La prise'), findsOneWidget);
+    await toucher(tester, find.text('Suivant'));
     await toucher(tester, find.text('Voir le récapitulatif'));
     expect(service.envois, isEmpty);
 
@@ -140,6 +151,7 @@ void main() {
     expect(c['kilometrage_releve'], '128600');
     expect(c['mode_paiement'], 'especes');
     expect(c['type_mouvement'], 'course');
+    expect(c['notes'], 'Pompe 3');
     expect(c.containsKey('prix_litre'), isFalse);
     expect(find.text('ouvrir'), findsOneWidget); // écran refermé
   });
@@ -149,7 +161,7 @@ void main() {
     await toucher(tester, find.text('Continuer sans photo'));
     await saisir(tester, 'Ex. 30', '20');
     await toucher(tester, find.bySemanticsLabel('Étape précédente'));
-    expect(find.text('Étape 1 sur 3 · Photos'), findsOneWidget);
+    expect(find.text('Étape 1 sur 4 · Photos'), findsOneWidget);
     await toucher(tester, find.text('Continuer sans photo'));
     await atteindre(tester, find.text('Montant payé'));
     expect(find.text(fcfa(14000)), findsOneWidget);
@@ -183,6 +195,7 @@ void main() {
     // Champs remplis par la lecture
     expect(find.text('Lu sur la photo : vérifiez.'), findsWidgets);
     await toucher(tester, find.text('Course'));
+    await toucher(tester, find.text('Suivant'));
     await toucher(tester, find.text('Voir le récapitulatif'));
 
     // Incohérences en tête du récapitulatif, sans bloquer
@@ -221,6 +234,7 @@ void main() {
     await saisir(tester, 'Ex. route barrée, détour par Abobo', 'Route barrée');
     await saisir(tester, 'Dernier : ${nombre(128450)}', '128600');
     await saisir(tester, 'Ex. 30', '20');
+    await toucher(tester, find.text('Suivant'));
     await toucher(tester, find.text('Voir le récapitulatif'));
     expect(find.text('Dernière prise : la tournée sera clôturée'), findsOneWidget);
     await toucher(tester, find.text('Enregistrer la prise'));

@@ -134,13 +134,16 @@ class AccueilScreen extends StatelessWidget {
               const SizedBox(height: 20),
               const Text('Que voulez-vous faire ?', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
               const SizedBox(height: 10),
-              GridView.count(
-                crossAxisCount: 2,
+              // Hauteur fixe : même rendu sur un petit et un grand téléphone
+              GridView(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 1.75,
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  mainAxisExtent: 108,
+                ),
                 children: [
                   _Raccourci(
                     'Relever le km',
