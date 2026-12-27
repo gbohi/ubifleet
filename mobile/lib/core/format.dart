@@ -12,6 +12,12 @@ String nombre(num? valeur) => valeur == null ? '—' : _milliers.format(valeur);
 String litres(num? valeur) =>
     valeur == null ? '—' : '${NumberFormat('#,##0.##', 'fr_FR').format(valeur)} L';
 
+/// Nom saisi en majuscules remis en forme : « KOUASSI FLORENT » → « Kouassi Florent »
+String nomPropre(String nom) => nom
+    .split(RegExp(r'(?<=[\s-])|(?=[\s-])'))
+    .map((m) => m.length > 1 && m == m.toUpperCase() ? m[0] + m.substring(1).toLowerCase() : m)
+    .join();
+
 /// « Aujourd'hui », « Hier » ou « lun. 15 déc. »
 String jour(DateTime? d) {
   if (d == null) return '—';

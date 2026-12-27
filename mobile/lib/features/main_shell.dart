@@ -90,9 +90,12 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         if (bandeau) const _BandeauReseau(),
         Expanded(
           // Le bandeau occupe déjà le haut de l'écran (barre d'état)
+          // Le contexte est celui d'au-dessus du Scaffold : sans removeBottom, la
+          // marge de la barre système revenait sous le menu du bas (bande vide)
           child: MediaQuery.removePadding(
             context: context,
             removeTop: bandeau,
+            removeBottom: true,
             child: IndexedStack(index: _onglet, children: ecrans),
           ),
         ),

@@ -113,10 +113,10 @@ class AccueilScreen extends StatelessWidget {
                       children: [
                         Text(date, style: const TextStyle(fontSize: 13, color: AppColors.texteSecondaire)),
                         Text(
-                          'Bonjour ${user?.prenomAffiche ?? ''}',
+                          'Bienvenue ${nomPropre(user?.prenomAffiche ?? '')}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, letterSpacing: -0.3),
+                          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800, letterSpacing: -0.2),
                         ),
                       ],
                     ),

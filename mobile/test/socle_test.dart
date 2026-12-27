@@ -7,6 +7,8 @@ import 'package:provider/provider.dart';
 import 'package:ubifleet/core/api/api_client.dart';
 import 'package:ubifleet/features/auth/choix_mot_de_passe_screen.dart';
 import 'package:ubifleet/features/auth/login_screen.dart';
+import 'package:ubifleet/core/format.dart';
+import 'package:ubifleet/features/accueil/accueil_screen.dart';
 import 'package:ubifleet/features/main_shell.dart';
 import 'package:ubifleet/shared/models/utilisateur.dart';
 import 'package:ubifleet/core/services/hors_ligne.dart';
@@ -154,7 +156,7 @@ void main() {
           agenceNom: 'Yopougon');
     await tester.pumpWidget(_app(auth, const MainShell()));
     await tester.pumpAndSettle();
-    expect(find.text('Bonjour Koffi'), findsOneWidget);
+    expect(find.text('Bienvenue Koffi'), findsOneWidget);
     expect(find.text('4521 JK 01'), findsOneWidget);
     expect(find.text('Contrôle véhicule'), findsOneWidget);
 
@@ -238,6 +240,32 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Historique'), findsOneWidget);
     expect(find.text('Relevé de kilométrage'), findsOneWidget);
+  });
+
+  test('nom saisi en majuscules remis en forme', () {
+    expect(nomPropre('KOUASSI FLORENT'), 'Kouassi Florent');
+    expect(nomPropre('Jean-Marc'), 'Jean-Marc');
+    expect(nomPropre('ANNE-MARIE'), 'Anne-Marie');
+  });
+
+  testWidgets('accueil : pas de bande vide au-dessus du menu, historique limité à 4', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    tester.view.padding = const FakeViewPadding(bottom: 144); // barre système à 3 boutons
+    addTearDown(tester.view.reset);
+    final s = mobileService as FauxService;
+    final maintenant = DateTime.now();
+    s.historiqueAccueil = [
+      for (var i = 0; i < 6; i++)
+        ligne('releves', 'r$i', 'Relevé n° $i', '${48000 + i} km', maintenant.subtract(Duration(hours: i))),
+    ];
+    await tester.pumpWidget(_app(chauffeur(), const MainShell()));
+    await tester.pumpAndSettle();
+    final accueil = tester.element(find.byType(AccueilScreen));
+    expect(MediaQuery.paddingOf(accueil).bottom, 0);
+    await tester.scrollUntilVisible(find.text('Mon historique'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Relevé n° ', skipOffstage: false), findsNWidgets(4));
   });
 
   testWidgets('accueil : contrôle fait aujourd\'hui', (tester) async {
