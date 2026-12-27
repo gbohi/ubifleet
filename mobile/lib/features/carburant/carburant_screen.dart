@@ -75,6 +75,9 @@ List<String> _ecarts(Map<String, dynamic> e) => [
     if (c is Map && texteOuRien(c['message']) != null) '${c['message']}',
 ];
 
+/// Détail (Prise) : ouvert aussi depuis l'historique de l'accueil
+const ContenuDetail detailPrise = _detail;
+
 List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
   final quand = lireDateHeure(e['date_plein'], e['heure_plein']);
   final statut = '${e['statut_validation'] ?? ''}';

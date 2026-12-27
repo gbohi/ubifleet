@@ -154,7 +154,7 @@ void main() {
           agenceNom: 'Yopougon');
     await tester.pumpWidget(_app(auth, const MainShell()));
     await tester.pumpAndSettle();
-    expect(find.text('Bonjour Koffi,'), findsOneWidget);
+    expect(find.text('Bonjour Koffi'), findsOneWidget);
     expect(find.text('4521 JK 01'), findsOneWidget);
     expect(find.text('Contrôle véhicule'), findsOneWidget);
 
@@ -163,5 +163,147 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Mes relevés km'), findsOneWidget);
     expect(find.textContaining('Relevé simple'), findsOneWidget);
+  });
+
+  AuthProvider chauffeur() => AuthProvider()
+    ..utilisateurPourTest = const AuthUser(
+      id: '1',
+      email: 'k.yao@ubi.ci',
+      prenom: 'Koffi',
+      nom: 'YAO',
+      roleNom: 'Chauffeur',
+      agenceNom: 'Yopougon',
+    );
+
+  Map<String, dynamic> ligne(
+    String type,
+    String id,
+    String titre,
+    String resume,
+    DateTime quand, {
+    String statut = '',
+    String display = '',
+    String ton = '',
+  }) => {
+    'type': type,
+    'id': id,
+    'titre': titre,
+    'resume': resume,
+    'quand': quand.toIso8601String(),
+    'statut': statut,
+    'statut_display': display,
+    'ton': ton,
+    'cree_le': quand.toIso8601String(),
+    'modifie_le': quand.toIso8601String(),
+  };
+
+  testWidgets('accueil : contrôle à faire, synchronisation, pastille relevé et historique', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final s = mobileService as FauxService;
+    final maintenant = DateTime.now();
+    s.dernierControle = {
+      'date_heure': maintenant.subtract(const Duration(days: 3)).toIso8601String(),
+      'statut': 'conforme',
+      'statut_display': 'Conforme',
+    };
+    s.dernierReleve = null; // aucun relevé : pastille
+    s.historiqueAccueil = [
+      ligne('releves', 'r1', 'Relevé de kilométrage', '48 920 km · 4521 JK 01', maintenant),
+      ligne(
+        'prises',
+        'p1',
+        'Prise de carburant',
+        '35 L · Total Bouaké',
+        maintenant.subtract(const Duration(days: 1)),
+        statut: 'valide',
+        display: 'Validé',
+        ton: 'vert',
+      ),
+    ];
+    await tester.pumpWidget(_app(chauffeur(), const MainShell()));
+    await tester.pumpAndSettle();
+    expect(find.text('VOTRE VÉHICULE'), findsOneWidget);
+    expect(find.text('Synchronisé'), findsOneWidget);
+    expect(find.text("Pas encore fait aujourd'hui"), findsOneWidget);
+    expect(find.text('Dernier : il y a 3 jours · 2 minutes, avant le départ'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pastille relevés\nce mois')), findsOneWidget);
+    expect(find.byKey(const ValueKey('pastille problèmes\nen cours')), findsNothing);
+    await tester.scrollUntilVisible(find.text('Mon historique'), 200, scrollable: find.byType(Scrollable).first);
+    expect(find.text('Validé'), findsOneWidget);
+    expect(find.textContaining('Hier · 35 L · Total Bouaké'), findsOneWidget);
+    // « Voir tout » : écran Historique
+    await tester.tap(find.text('Voir tout'));
+    await tester.pumpAndSettle();
+    expect(find.text('Historique'), findsOneWidget);
+    expect(find.text('Relevé de kilométrage'), findsOneWidget);
+  });
+
+  testWidgets('accueil : contrôle fait aujourd\'hui', (tester) async {
+    final s = mobileService as FauxService;
+    final ce = DateTime.now();
+    s.dernierControle = {
+      'date_heure': DateTime(ce.year, ce.month, ce.day, 0, 5).toIso8601String(),
+      'statut': 'conforme',
+      'statut_display': 'Conforme',
+    };
+    s.dernierReleve = DateTime.now();
+    await tester.pumpWidget(_app(chauffeur(), const MainShell()));
+    await tester.pumpAndSettle();
+    expect(find.text("Fait aujourd'hui à 00:05 · Conforme"), findsOneWidget);
+    expect(find.byKey(const ValueKey('pastille relevés\nce mois')), findsNothing);
+  });
+
+  testWidgets('cloche : statut changé par le gestionnaire signalé une fois', (tester) async {
+    final s = mobileService as FauxService;
+    final hier = DateTime.now().subtract(const Duration(days: 1));
+    s.suivies = [
+      ligne(
+        'signalements',
+        'i1',
+        'Problème · Freins',
+        '4521 JK 01 · ça grince',
+        hier,
+        statut: 'planifie',
+        display: 'Planifié',
+        ton: 'bleu',
+      ),
+    ];
+    await tester.pumpWidget(_app(chauffeur(), const MainShell()));
+    await tester.pumpAndSettle();
+    // Premier chargement : rien de nouveau
+    expect(find.bySemanticsLabel('Réponses du gestionnaire'), findsOneWidget);
+    final donnees = tester.element(find.byType(MainShell)).read<DonneesProvider>();
+    // Le gestionnaire prend le problème en charge
+    s.suivies = [
+      ligne(
+        'signalements',
+        'i1',
+        'Problème · Freins',
+        '4521 JK 01 · ça grince',
+        hier,
+        statut: 'en_cours',
+        display: 'En cours',
+        ton: 'orange',
+      ),
+    ];
+    await donnees.charger();
+    await tester.pumpAndSettle();
+    expect(find.text('1'), findsWidgets);
+    expect(find.bySemanticsLabel('1 réponse du gestionnaire'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pastille problèmes\nen cours')), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('1 réponse du gestionnaire'));
+    await tester.pumpAndSettle();
+    expect(find.text('Réponses du gestionnaire'), findsOneWidget);
+    expect(find.text('En cours'), findsOneWidget);
+    // Fermée : vue, plus de nombre ; pas signalée à nouveau
+    await tester.tapAt(const Offset(10, 10));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Réponses du gestionnaire'), findsOneWidget);
+    await donnees.charger();
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('Réponses du gestionnaire'), findsOneWidget);
+    expect(find.byKey(const ValueKey('pastille problèmes\nen cours')), findsNothing);
   });
 }

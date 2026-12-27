@@ -52,13 +52,26 @@ class FauxService extends MobileService {
   /// Réponse des prochains envois : null = accepté, sinon l'erreur levée
   Object? Function(Envoi envoi)? reponse;
 
+  /// Accueil : dernières saisies, saisies suivies (cloche), dernier contrôle et relevé
+  List<Map<String, dynamic>> historiqueAccueil = const [];
+  List<Map<String, dynamic>> suivies = const [];
+  Map<String, dynamic>? dernierControle;
+  DateTime? dernierReleve;
+
   @override
-  Future<Accueil> accueil() async => const Accueil(
-    chauffeur: ChauffeurProfil('CH-1', 'Koffi YAO'),
+  Future<Accueil> accueil() async => Accueil(
+    chauffeur: const ChauffeurProfil('CH-1', 'Koffi YAO'),
     vehicule: vehiculeTest,
     relevesMois: 12,
     prisesMois: 4,
+    dernierControle: dernierControle,
+    dernierReleve: dernierReleve,
+    historique: historiqueAccueil,
+    suivies: suivies,
   );
+
+  @override
+  Future<List<Map<String, dynamic>>> historique({int limite = 50}) async => historiqueAccueil;
 
   @override
   Future<Referentiels> referentiels() async => const Referentiels(

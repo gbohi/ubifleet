@@ -174,6 +174,18 @@ class Accueil {
   final int sinistresOuverts;
   final int signalementsOuverts;
 
+  /// Dernier contrôle du véhicule : date_heure, statut, statut_display
+  final Map<String, dynamic>? dernierControle;
+
+  /// Jour du dernier relevé de kilométrage
+  final DateTime? dernierReleve;
+
+  /// 4 dernières saisies, tous types (type, id, titre, resume, quand, statut…)
+  final List<Map<String, dynamic>> historique;
+
+  /// Saisies dont le gestionnaire fait évoluer le statut (cloche)
+  final List<Map<String, dynamic>> suivies;
+
   const Accueil({
     this.chauffeur,
     this.vehicule,
@@ -181,6 +193,10 @@ class Accueil {
     this.prisesMois = 0,
     this.sinistresOuverts = 0,
     this.signalementsOuverts = 0,
+    this.dernierControle,
+    this.dernierReleve,
+    this.historique = const [],
+    this.suivies = const [],
   });
 
   factory Accueil.fromJson(Map<String, dynamic> j) {
@@ -194,9 +210,17 @@ class Accueil {
       prisesMois: _entier(n['prises_mois']) ?? 0,
       sinistresOuverts: _entier(n['sinistres_ouverts']) ?? 0,
       signalementsOuverts: _entier(n['signalements_ouverts']) ?? 0,
+      dernierControle: j['dernier_controle'] is Map ? Map<String, dynamic>.from(j['dernier_controle']) : null,
+      dernierReleve: j['dernier_releve'] == null ? null : DateTime.tryParse('${j['dernier_releve']}'),
+      historique: lignesHistorique(j['historique']),
+      suivies: lignesHistorique(j['suivies']),
     );
   }
 }
+
+/// Lignes d'historique reçues du serveur.
+List<Map<String, dynamic>> lignesHistorique(dynamic v) =>
+    v is List ? [for (final l in v) if (l is Map) Map<String, dynamic>.from(l)] : const [];
 
 /// Page d'une liste paginée par le serveur.
 class Page {

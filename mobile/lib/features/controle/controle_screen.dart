@@ -72,6 +72,9 @@ const _libellesCategorie = {
 };
 const _tonsGravite = {'mineur': 'orange', 'majeur': 'rouge', 'bloquant': 'rouge'};
 
+/// Détail (Contrôle) : ouvert aussi depuis l'historique de l'accueil
+const ContenuDetail detailControle = _detail;
+
 List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
   final statut = '${e['statut_global'] ?? ''}';
   final anomalies = lireNombre(e['nb_non_conformes']) ?? 0;

@@ -111,6 +111,10 @@ class MobileService {
     }
   }
 
+  /// Mes saisies récentes, tous types confondus (écran Historique).
+  Future<List<Map<String, dynamic>>> historique({int limite = 50}) async => lignesHistorique(
+      await _lire('historique', () => apiClient.get('$_base/historique/', params: {'limite': limite})));
+
   /// Détail d'une saisie (copie gardée : relu sans réseau si déjà ouvert).
   Future<Map<String, dynamic>> detail(Saisie saisie, String id) async => Map<String, dynamic>.from(
       await _lire('detail_${saisie.name}_$id', () => apiClient.get('$_base/${saisie.chemin}/$id/')) as Map);

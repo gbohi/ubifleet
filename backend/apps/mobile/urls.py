@@ -16,6 +16,7 @@ def saisies(prefixe, vue):
 
 urlpatterns = [
     path('accueil/', views.accueil),
+    path('historique/', views.historique),
     path('referentiels/', views.referentiels),
     path('vehicules/', views.vehicules),
     path('vehicules/<uuid:pk>/contexte/', views.contexte_vehicule),

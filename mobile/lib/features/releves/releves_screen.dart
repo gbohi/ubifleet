@@ -44,6 +44,9 @@ class RelevesScreen extends StatelessWidget {
   );
 }
 
+/// Détail (Relevé) : ouvert aussi depuis l'historique de l'accueil
+const ContenuDetail detailReleve = _detail;
+
 List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
   final quand = lireDateHeure(e['date_releve'], e['heure_releve']);
   final tournee = [e['tournee_code'], e['tournee_libelle']].map(texteOuRien).whereType<String>().join(' · ');

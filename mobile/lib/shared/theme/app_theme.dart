@@ -24,6 +24,7 @@ class AppColors {
 
   // ── Fonds et textes ───────────────────────────────────────
   static const fond = Color(0xFFF5F3EE); // beige chaleureux
+  static const fondAccueil = Color(0xFFF4F6FA); // accueil : gris clair et froid
   static const carte = Color(0xFFFFFFFF);
   static const bordure = Color(0xFFE4E0D7);
   static const texte = Color(0xFF1B2430);

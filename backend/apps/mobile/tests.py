@@ -124,6 +124,43 @@ class ApiMobileTests(UtilisateursMixin, APITestCase):
         self.assertIn('releve', [t['code'] for t in r.data['types_releve']])
         self.assertIn('course', [t['code'] for t in r.data['types_prise']])
 
+    def test_accueil_historique_dernier_releve_et_suivies(self):
+        r = self.client.get(URL + 'accueil/')
+        self.assertEqual((r.data['historique'], r.data['suivies'], r.data['dernier_releve'],
+                          r.data['dernier_controle']), ([], [], None, None))
+        r = self.client.post(URL + 'releves-km/', {
+            'vehicule': str(self.v.id), 'kilometrage': 1080, 'date_releve': str(self.aujourdhui),
+            'heure_releve': '07:30', 'type_mouvement': 'releve', 'photo_tableau_bord': png()}, format='multipart')
+        self.assertEqual(r.status_code, 201, r.data)
+        r = self.client.post(URL + 'signalements/', {
+            'vehicule': str(self.v.id), 'constate_le': timezone.now().isoformat(),
+            'zone_probleme': 'freins', 'etat_roulage': 'a_voir',
+            'description': 'Ça grince quand je freine'}, format='multipart')
+        self.assertEqual(r.status_code, 201, r.data)
+        # Saisie d'un autre : absente de mon historique
+        ReleveKilometrage.objects.create(vehicule=self.v2, kilometrage=10, date_releve=self.aujourdhui,
+                                         created_by=self.gestionnaire)
+        r = self.client.get(URL + 'accueil/')
+        self.assertEqual(r.data['dernier_releve'], str(self.aujourdhui))
+        h = r.data['historique']
+        self.assertEqual(sorted(l['type'] for l in h), ['releves', 'signalements'])
+        releve = next(l for l in h if l['type'] == 'releves')
+        self.assertEqual((releve['titre'], releve['resume'], releve['ton']),
+                         ('Relevé de kilométrage', '1\u202f080 km · 4521 JK 01', ''))
+        probleme = next(l for l in h if l['type'] == 'signalements')
+        self.assertEqual((probleme['titre'], probleme['statut'], probleme['statut_display'], probleme['ton']),
+                         ('Problème · Freins', 'planifie', 'Planifié', 'bleu'))
+        self.assertIn('Ça grince quand je freine', probleme['resume'])
+        # Suivi par la cloche : le problème (statut changé par le gestionnaire), pas le relevé
+        self.assertEqual([l['id'] for l in r.data['suivies']], [probleme['id']])
+        Intervention.objects.filter(pk=probleme['id']).update(statut='en_cours')
+        r = self.client.get(URL + 'accueil/')
+        self.assertEqual(r.data['suivies'][0]['statut_display'], 'En cours')
+        # Écran « Historique » : limite respectée
+        r = self.client.get(URL + 'historique/', {'limite': 1})
+        self.assertEqual(len(r.data), 1)
+        self.assertEqual(len(self.client.get(URL + 'historique/', {'limite': 'x'}).data), 2)
+
     def test_releve_mes_saisies_seulement(self):
         r = self.client.post(URL + 'releves-km/', {
             'vehicule': str(self.v.id), 'kilometrage': 1080, 'date_releve': str(self.aujourdhui),

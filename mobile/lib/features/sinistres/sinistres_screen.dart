@@ -59,6 +59,9 @@ const _responsabilites = {
   'force_majeure': 'Force majeure',
 };
 
+/// Détail (Sinistre) : ouvert aussi depuis l'historique de l'accueil
+const ContenuDetail detailSinistre = _detail;
+
 List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
   final quand = lireDateHeure(e['date_sinistre'], e['heure_sinistre']);
   final statut = '${e['statut'] ?? ''}';

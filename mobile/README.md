@@ -72,6 +72,23 @@ Sans ce fichier, la version release est signée avec la clé de debug.
 - **HTTPS** : le HTTP en clair est autorisé temporairement : pour 13.49.85.244 seulement sur Android (`android/app/src/main/res/xml/network_security_config.xml`), partout sur iOS (`NSAllowsArbitraryLoads` dans `ios/Runner/Info.plist`, iOS n'acceptant pas d'exception sur une adresse IP). À retirer dès que le serveur est en HTTPS. Côté serveur, `ALLOWED_HOSTS` doit contenir 13.49.85.244.
 - **Jeton de notification** : l'appli envoie le jeton à `/appareils/`, qui n'existe pas encore côté backend (l'échec est ignoré).
 
+## Accueil
+
+- Carte du véhicule : immatriculation et compteur en titre (sans véhicule
+  attribué : l'agence), état de la synchronisation (Synchronisé, en attente
+  d'envoi, Hors ligne, refusée : un appui ouvre « Mes envois »).
+- Compteurs du mois : un appui ouvre l'onglet. Pastille orange quand une
+  action est attendue : aucun relevé depuis 7 jours, problème dont le statut
+  a changé.
+- Contrôle : « Pas encore fait aujourd'hui » ou « Fait aujourd'hui à … ».
+- Mon historique : les 4 dernières saisies, tous types (`GET /api/mobile/historique/`
+  pour « Voir tout », 50 au plus) ; les saisies pas encore envoyées en tête.
+- Cloche : réponses du gestionnaire (statut d'une prise, d'un problème ou
+  d'un sinistre changé depuis la dernière visite). Le téléphone garde le
+  statut déjà vu de chaque saisie suivie (`suivies` de l'accueil) ; au
+  premier lancement rien n'est signalé. En attendant les notifications
+  Firebase, la cloche se met à jour à chaque chargement de l'accueil.
+
 ## Mode hors ligne
 
 Activé ou non sur le web : **Paramètres › Règles & seuils › Application mobile**

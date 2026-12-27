@@ -45,6 +45,7 @@ from apps.sinistres.views import SinistreViewSet
 from apps.vehicules.models import AffectationVehicule, ReleveKilometrage, Vehicule
 from apps.vehicules.views import ReleveKilometrageViewSet
 
+from . import historique as hist
 from . import reglages
 from .models import EnvoiMobile
 
@@ -125,7 +126,22 @@ def accueil(request):
                 Q(created_by=user) | (Q(signale_par=c) if c else Q(pk__in=[])),
                 statut__in=['planifie', 'en_cours', 'attente_piece']).count(),
         },
+        'dernier_controle': hist.dernier_controle(user, c),
+        'dernier_releve': hist.dernier_releve(user, c),
+        'historique': hist.historique(user, c, 4),
+        'suivies': hist.suivies(user, c),
     })
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def historique(request):
+    """Mes saisies récentes, tous types confondus (`?limite=`, 50 au plus)."""
+    try:
+        limite = min(max(int(request.query_params.get('limite', 30)), 1), 50)
+    except ValueError:
+        limite = 30
+    return Response(hist.historique(request.user, chauffeur_de(request.user), limite))
 
 
 @api_view(['GET'])

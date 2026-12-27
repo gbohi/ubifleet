@@ -63,6 +63,9 @@ class EntretienScreen extends StatelessWidget {
   );
 }
 
+/// Détail (Problème signalé) : ouvert aussi depuis l'historique de l'accueil
+const ContenuDetail detailSignalement = _detail;
+
 List<Widget> _detail(BuildContext context, Map<String, dynamic> e) {
   final (texte, ton) = ('${e['statut_display'] ?? e['statut'] ?? ''}', _tonsStatut['${e['statut']}'] ?? 'gris');
   String? date(dynamic v) => DateTime.tryParse('${v ?? ''}') == null ? null : dateCourte(DateTime.parse('$v'));
